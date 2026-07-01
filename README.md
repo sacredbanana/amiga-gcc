@@ -73,7 +73,7 @@ If building with a normal user, the `PREFIX` directory must be writable (default
 Install Homebrew (https://brew.sh/) or any other package manager first. The compiler will be installed together with XCode. Once XCode and Homebrew are up install the required packages:
 
 ```
-brew install bash wget make lhasa gmp mpfr libmpc flex gettext gnu-sed texinfo gcc@12 make autoconf bison
+brew install bash wget make lhasa gmp mpfr libmpc flex gettext gnu-sed texinfo gcc@16 make autoconf bison
 ```
 
 By default macOS uses an outdated version of bash. Therefore, on macOS host always pass the the SHELL=/usr/local/bin/bash parameter (or any other valid path pointing to bash), e.g.:
@@ -85,7 +85,7 @@ make all SHELL=$(brew --prefix)/bin/bash
 On macOS it may be also necessary to point to the brew version of gcc make and autoconf, e.g.:
 
 ```
-CC=gcc-12 CXX=g++-12 gmake all SHELL=$(brew --prefix)/bin/bash
+CC=gcc-16 CXX=g++-16 gmake all -j4 SHELL=$(brew --prefix)/bin/bash
 ```
 
 **NOTE**
