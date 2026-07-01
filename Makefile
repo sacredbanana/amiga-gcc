@@ -61,12 +61,24 @@ NDK_FOLDER_NAME_SFD  := NDK_3.9/Include/sfd
 NDK_FOLDER_NAME_LIBS := NDK_3.9/Include/linker_libs
 endif
 
-CFLAGS ?= -Os
-CXXFLAGS ?= $(CFLAGS)
 CFLAGS_FOR_TARGET ?= -O2 -fomit-frame-pointer
 CXXFLAGS_FOR_TARGET ?= $(CFLAGS_FOR_TARGET) -fno-exceptions -fno-rtti
 
-E:=CFLAGS="$(CFLAGS)" CXXFLAGS="$(CXXFLAGS)" CFLAGS_FOR_BUILD="$(CFLAGS)" CXXFLAGS_FOR_BUILD="$(CXXFLAGS)"  CFLAGS_FOR_TARGET="$(CFLAGS_FOR_TARGET)" CXXFLAGS_FOR_TARGET="$(CFLAGS_FOR_TARGET)"
+# On macOS with Xcode 15+ (ld-classic 957+), GCC 12 emits UNSIGND eh_frame
+# relocations for external symbols that the updated linker rejects as bindingNone.
+# Use GCC 16 which does not trigger this issue.
+# GCC 16 at -Os generates C4 (unified) constructor references not in libstdc++.dylib;
+# use -O2 instead.
+ifeq ($(UNAME_S), Darwin)
+CC ?= gcc-16
+CXX ?= g++-16
+CFLAGS ?= -O2
+else
+CFLAGS ?= -Os
+endif
+CXXFLAGS ?= $(CFLAGS)
+
+E:=CC="$(CC)" CXX="$(CXX)" CFLAGS="$(CFLAGS)" CXXFLAGS="$(CXXFLAGS)" CFLAGS_FOR_BUILD="$(CFLAGS)" CXXFLAGS_FOR_BUILD="$(CXXFLAGS)"  CFLAGS_FOR_TARGET="$(CFLAGS_FOR_TARGET)" CXXFLAGS_FOR_TARGET="$(CFLAGS_FOR_TARGET)"
 
 THREADS ?= no
 
