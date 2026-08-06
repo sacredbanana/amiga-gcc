@@ -1073,11 +1073,22 @@ board = amigaos
 endif
 
 .PHONY: check
-check:
+check: 
 	@ln -sf $(PREFIX)/$(TARGET)/libnix $(BUILD)/gcc/$(TARGET)/libnix
 	LC_ALL=C LANG=C \
 	$(MAKE) -C $(BUILD)/gcc check-gcc-c \
 	  "RUNTESTFLAGS=--target_board=$(board) execute.exp=* SIM=vamos" \
+	| grep '# of\|PASS\|FAIL\|===\|Running\|Using'
+
+# =================================================
+# Amiga tests via DejaGnu
+# =================================================
+.PHONY: check-amiga
+check-amiga: 
+	@ln -sf $(PREFIX)/$(TARGET)/libnix $(BUILD)/gcc/$(TARGET)/libnix
+	LC_ALL=C LANG=C \
+	$(MAKE) -C $(BUILD)/gcc check-gcc-c \
+	  "RUNTESTFLAGS=--target_board=$(board) amiga.exp=* SIM=vamos" \
 	| grep '# of\|PASS\|FAIL\|===\|Running\|Using'
 
 # =================================================
