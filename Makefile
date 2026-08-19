@@ -1351,7 +1351,7 @@ LIBSDLMIXER=SDL_mixer-SDL-1.2
 # 1=module name
 MULTICC_SDLMIXER = $(L0)"compiling $1"$(L1) $(foreach T,$(subst MODNAME,$1,$(MULTI)), cd $(BUILD)/$(word 1,$(subst :, ,${T})) && \
 	$(TARGET)-gcc -c $$(grep "CFLAGS  =" Makefile | cut -d "=" -f 2 | sed -e 's|srcdir|$(PROJECTS)/${T}|g') $$(grep "EXTRA_CFLAGS =" Makefile | cut -d "=" -f 2) \
-	-I $(PREFIX)/include/SDL \
+	-Wno-implicit-function-declaration -I $(PREFIX)/include/SDL \
 	$(PROJECTS)/$1/*.c && \
 	$(TARGET)-ar rcs $2 *.o \
 	;) $(L2)
