@@ -1,6 +1,6 @@
-Short: Picasso96 retargetable graphics system
-Version: 2.3
-Url: http://wiki.icomp.de/w/images/e/e9/Develop.lha
+Short: P96 retargetable graphics system
+Version: 3.6.1
+Url: https://aminet.net/dev/misc/P96Develop.lha
 
 Picasso96Develop/Include/libraries/Picasso96.i
 Picasso96Develop/Include/libraries/Picasso96.h
