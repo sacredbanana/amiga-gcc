@@ -17,12 +17,13 @@ case $1 in
 				if [ "${a[1]}" == "git" ]; then
 					if [ ! -e "projects/$file" ]; then
 						pushd projects
-						git clone https:${a[2]} || (rm -rf $file; exit 1)
+						git clone https:${a[2]} "$file" || (rm -rf $file; exit 1)
 						popd;
 					fi
 					pushd projects/$file
 					git pull
 					popd
+					mkdir -p build/$2
 					rsync projects/$file/* build/$2/
 				else
 					if [ ! -e "download/$file" ]; then

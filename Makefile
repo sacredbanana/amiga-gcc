@@ -144,12 +144,11 @@ endef
 # =================================================
 
 .PHONY: x init
-x:
-	@if [ "$(sdk)" == "" ]; then \
-		$(MAKE) help; \
-	else \
-		$(MAKE) sdk; \
-	fi
+ifeq ($(sdk),)
+x: help
+else
+x: sdk
+endif
 
 # =================================================
 # help
@@ -851,7 +850,8 @@ $(PROJECTS)/amiga-netinclude/README.md:
 # =================================================
 
 # Alle lokalen .a und .o Dateien finden
-LOCAL_LIBS := $(shell find lib -type f \( -name '*.a' -o -name '*.o' \))
+# Alle lokalen .a und .o Dateien finden, außer libstubs.a
+LOCAL_LIBS := $(shell find lib -type f -not -name "libstubs.a" \( -name '*.a' -o -name '*.o' \))
 
 # Zielpfade erzeugen: lib/foo/bar.a â†’ $(PREFIX)/$(TARGET)/lib/foo/bar.a
 LIBAMIGA := $(patsubst lib/%, $(PREFIX)/$(TARGET)/lib/%, $(LOCAL_LIBS))
@@ -861,10 +861,15 @@ LOCAL_LDS := $(shell find lib/ldscripts -type f)
 LDS_TARGET := $(patsubst lib/%, $(PREFIX)/$(TARGET)/lib/%, $(LOCAL_LDS))
 
 .PHONY: libamiga
-libamiga: $(LIBAMIGA) $(LDS_TARGET)
+
+libamiga: $(BUILD)/_libamiga_done
+
+$(BUILD)/_libamiga_done: $(LIBAMIGA) $(LDS_TARGET)
+	@mkdir -p $(@D)
 	@rsync -ar --delete --no-group sys-include/* $(PREFIX)/$(TARGET)/sys-include
 	@echo "synced sys-include into $(PREFIX)/$(TARGET)/sys-include"
 	@echo "Copied $(words $(LIBAMIGA)) libraries and $(words $(LDS_TARGET)) ldscripts into $(PREFIX)/$(TARGET)/lib"
+	@echo done > $@
 
 # Pattern rule: jede einzelne Datei kopieren
 $(PREFIX)/$(TARGET)/lib/%: lib/%
@@ -879,7 +884,7 @@ LIBNIX_SRC = $(shell find 2>/dev/null $(PROJECTS)/libnix -not \( -path $(PROJECT
 
 libnix: $(BUILD)/libnix/_done
 
-$(BUILD)/libnix/_done: libamiga $(BUILD)/ndk-include_ndk $(BUILD)/ndk-include_ndk13 $(BUILD)/_netinclude $(BUILD)/binutils/_done $(BUILD)/gcc/_done $(PROJECTS)/libnix/Makefile.gcc6 $(LIBAMIGA) $(LIBNIX_SRC)
+$(BUILD)/libnix/_done: $(BUILD)/_libamiga_done $(BUILD)/ndk-include_ndk $(BUILD)/ndk-include_ndk13 $(BUILD)/_netinclude $(BUILD)/binutils/_done $(BUILD)/gcc/_done $(PROJECTS)/libnix/Makefile.gcc6 $(LIBAMIGA) $(LIBNIX_SRC)
 	@mkdir -p $(PREFIX)/$(TARGET)/libnix/lib/libnix
 	@mkdir -p $(BUILD)/libnix
 	@mkdir -p $(PREFIX)/lib/gcc/$(TARGET)/$(GCC_VERSION)
@@ -1027,17 +1032,22 @@ $(DOWNLOAD)/ixemul-sdk.lha:
 # =================================================
 # sdk installation
 # =================================================
-.PHONY: sdk all-sdk
+SDKS0 := $(shell find sdk/*.sdk)
+SDKS  := $(patsubst sdk/%.sdk,%,$(SDKS0))
+
+.PHONY: sdk all-sdk $(SDKS)
+
+ifeq ($(sdk),)
+sdk: libnix $(BUILD)/_lha_done all-sdk
+else
 sdk: libnix $(BUILD)/_lha_done
 	$(L0)"sdk $(sdk)"$(L1) $(PWD)/sdk/install install $(sdk) $(PREFIX) $(L2)
+endif
 
-SDKS0=$(shell find sdk/*.sdk)
-SDKS=$(patsubst sdk/%.sdk,%,$(SDKS0))
-.PHONY: $(SDKS)
 all-sdk: $(SDKS)
 
 $(SDKS): libnix lha
-	$(MAKE) sdk=$@
+	@$(MAKE) -s --no-print-directory sdk=$@
 
 # =================================================
 # update repos
