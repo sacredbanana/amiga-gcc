@@ -850,7 +850,7 @@ $(PROJECTS)/amiga-netinclude/README.md:
 # =================================================
 
 # Alle lokalen .a und .o Dateien finden
-# Alle lokalen .a und .o Dateien finden, au�er libstubs.a
+# Alle lokalen .a und .o Dateien finden, außer libstubs.a
 LOCAL_LIBS := $(shell find lib -type f -not -name "libstubs.a" \( -name '*.a' -o -name '*.o' \))
 
 # Zielpfade erzeugen: lib/foo/bar.a → $(PREFIX)/$(TARGET)/lib/foo/bar.a
