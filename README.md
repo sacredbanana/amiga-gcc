@@ -222,6 +222,15 @@ pip install -U  git+https://github.com/bebbo/amitools.git
 make check
 ```
 
+Alternatively, the `baseboards/volamos*.exp` boards run the same tests under
+[volamos](https://github.com/sidick/volamos), a Rust reimplementation of the
+same idea; install it and put it on the PATH, then select it with `board`:
+```shell
+make -j$(nproc) check board=volamos
+```
+(matching `board=amigaos-020`, `board=amigaos-baserel`, etc. also have
+`volamos-020`, `volamos-baserel`, ... counterparts).
+
 ## Version management
 This project does not use git submodules since it's to inconvenient to work with develop and release branches in each module and the main module.
 

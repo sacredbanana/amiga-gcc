@@ -89,6 +89,7 @@ MPFRFILE := $(MPFR).tar.bz2
 # pretty output ^^
 # =================================================
 TEEEE := >&
+FILTER =
 
 ifeq ($(sdk),)
 __LINIT := $(shell rm .state 2>/dev/null)
@@ -106,18 +107,29 @@ L00 = __p=
 ifneq ($(VERBOSE),)
 verbose = $(VERBOSE)
 endif
+
 ifeq ($(verbose),)
-L1 = ; ($(FLOCK) 200; echo -e \\033[33m$$__p...\\033[0m >>.state; echo -ne \\033[33m$$__p...\\033[0m ) 200>.lock; mkdir -p log; __l="log/$$__p.log" ; (
-L2 = )$(TEEEE) "$$__l"; __r=$$?; ($(FLOCK) 200; if (( $$__r > 0 )); then \
-  echo -e \\n\\033[K\\033[31m$$__p...failed\\033[0m; \
-   $(SED) -n '1,/\*\*\*/p' "$$__l" | tail -n 100; \
-  echo -e \\033[31m$$__p...failed\\033[0m; \
-  echo -e use \\033[1mless \"$$__l\"\\033[0m to view the full log and search for \*\*\*; \
-  else echo -e \\n\\033[K\\033[32m$$__p...done\\033[0m; fi \
-  ;grep -v "$$__p" .state >.state0 2>/dev/null; mv .state0 .state ;echo -n $$(cat .state | paste -sd " " -); ) 200>.lock; [[ $$__r -gt 0 ]] && exit $$__r; echo -n ""
+  L1 := ; ($(FLOCK) 200; echo -e \\033[33m$$__p...\\033[0m >>.state; echo -ne \\033[33m$$__p...\\033[0m ) 200>.lock; mkdir -p log; __l="log/$$__p.log" ; (
+  
+  # common handling
+  LEND := ; ($(FLOCK) 200; if (( $$__r > 0 )); then \
+    echo -e \\n\\033[K\\033[31m$$__p...failed\\033[0m; \
+     $(SED) -n '1,/\*\*\*/p' "$$__l" | tail -n 100; \
+    echo -e \\033[31m$$__p...failed\\033[0m; \
+    echo -e use \\033[1mless \"$$__l\"\\033[0m to view the full log and search for \*\*\*; \
+    else echo -e \\n\\033[K\\033[32m$$__p...done\\033[0m; fi \
+    ;grep -v "$$__p" .state >.state0 2>/dev/null; mv .state0 .state ;echo -n $$(cat .state | paste -sd " " -); ) 200>.lock; [[ $$__r -gt 0 ]] && exit $$__r; echo -n ""
+  
+  # direct pipe into log
+  L2 := )$(TEEEE) "$$__l"; __r=$$? $(LEND)
+  
+  # tee into log and filter to console
+  L2F = ) |& tee "$$__l" | grep --line-buffered -E "$(FILTER)"; __r=$${PIPESTATUS[0]} $(LEND) 
+  
 else
-L1 = ;(
-L2 = )
+  L1 := ;(
+  L2 := )
+  L2F := )
 endif
 
 # =================================================
@@ -1074,27 +1086,42 @@ update-repos:
 # run gcc torture check
 # =================================================
 ifeq (,$(board))
+# change this to volamos once it works properly
 board = amigaos
+# board = volamos
 endif
 
-.PHONY: check
-check: 
-	@ln -sf $(PREFIX)/$(TARGET)/libnix $(BUILD)/gcc/$(TARGET)/libnix
-	LC_ALL=C LANG=C \
-	$(MAKE) -C $(BUILD)/gcc check-gcc-c \
-	  "RUNTESTFLAGS=--target_board=$(board) execute.exp=* SIM=vamos" \
-	| grep '# of\|PASS\|FAIL\|===\|Running\|Using'
+.PHONY: check check-amigaos-gcc check-execute-gcc check-execute-g++
+check: check-amigaos-gcc .WAIT check-execute-gcc .WAIT check-execute-g++
 
-# =================================================
-# Amiga tests via DejaGnu
-# =================================================
-.PHONY: check-amiga
-check-amiga: 
-	@ln -sf $(PREFIX)/$(TARGET)/libnix $(BUILD)/gcc/$(TARGET)/libnix
+GCC_FILTER = ERROR|FAIL|XPASS
+
+check-amigaos-gcc: FILTER = $(GCC_FILTER)
+check-amigaos-gcc: $(BUILD)/gcc/$(TARGET)/libnix
+	$(L0)"check-amigaos-gcc"$(L1) \
 	LC_ALL=C LANG=C \
 	$(MAKE) -C $(BUILD)/gcc check-gcc-c \
-	  "RUNTESTFLAGS=--target_board=$(board) amiga.exp=* SIM=vamos" \
-	| grep '# of\|PASS\|FAIL\|===\|Running\|Using'
+	  "RUNTESTFLAGS=--target_board=$(board) amiga.exp=* "\
+	$(L2F)
+
+check-execute-gcc: FILTER = $(GCC_FILTER)
+check-execute-gcc: $(BUILD)/gcc/$(TARGET)/libnix
+	$(L0)"check-execute-gcc"$(L1) \
+	LC_ALL=C LANG=C \
+	$(MAKE) -C $(BUILD)/gcc check-gcc-c \
+	  "RUNTESTFLAGS=--target_board=$(board) execute.exp=* "\
+	$(L2F)
+
+check-execute-g++: FILTER = $(GCC_FILTER)
+check-execute-g++: $(BUILD)/gcc/$(TARGET)/libnix
+	$(L0)"check-execute-g++"$(L1) \
+	LC_ALL=C LANG=C \
+	$(MAKE) -C $(BUILD)/gcc check-c++ \
+	  "RUNTESTFLAGS=--target_board=$(board) compat.exp=* "\
+	$(L2F)
+
+$(BUILD)/gcc/$(TARGET)/libnix: $(PREFIX)/$(TARGET)/libnix
+	@ln -sf $(PREFIX)/$(TARGET)/libnix $(BUILD)/gcc/$(TARGET)/libnix
 
 # =================================================
 # info
