@@ -10,7 +10,7 @@ RUN echo deb http://deb.debian.org/debian/ buster main >/etc/apt/sources.list &&
 RUN apt-get -y update &&\
     apt-get -y install make wget git gcc g++ libgmp-dev libmpfr-dev libmpc-dev flex bison gettext texinfo ncurses-dev autoconf rsync
 
-RUN git clone https://github.com/bebbo/amiga-gcc &&\
+RUN git clone https://franke.ms/git/bebbo/amiga-gcc &&\
     cd amiga-gcc &&\
     make update -j &&\
     make all all-sdk -j8

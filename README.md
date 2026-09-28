@@ -23,7 +23,7 @@ Currently, these tools are built:
 * `amiga15.2`: gcc-15.2.0  supports register parameters
 * `amiga16.1`: gcc-16.1.0  supports register parameters
 * `68080regs`: gcc-6.5.0b supporting the B0-B7/E0-E7 AMMX registers of the Apollo 68080 (experimental)
- 
+
 ## Notable branches of binutils
 * `amiga-2.38`: binutils 2.38 with amigaos support and stabs debugging
 * `amiga-2.46`: binutils 2.38 with amigaos support and dwarf2 debugging.
@@ -67,7 +67,7 @@ sudo dnf install wget gcc gcc-c++ python git perl-Pod-Simple gperf patch autocon
 sudo apt install make wget git gcc g++ lhasa libgmp-dev libmpfr-dev libmpc-dev flex bison gettext texinfo ncurses-dev autoconf rsync libreadline-dev
 ```
 
-If building with a normal user, the `PREFIX` directory must be writable (default is `/opt/amiga`). You can add the user to an appropriate group. 
+If building with a normal user, the `PREFIX` directory must be writable (default is `/opt/amiga`). You can add the user to an appropriate group.
 
 ### macOS
 Install Homebrew (https://brew.sh/) or any other package manager first. The compiler will be installed together with XCode. Once XCode and Homebrew are up install the required packages:
@@ -128,7 +128,7 @@ same as normal ubuntu
 
 ## Howto Clone and Download All You Need
 ```
-git clone https://github.com/bebbo/amiga-gcc
+git clone https://franke.ms/git/bebbo/amiga-gcc
 cd amiga-gcc
 make update
 ```
@@ -210,7 +210,7 @@ and right now not all improvements went back into the upstream.
 ```
 sudo apt install dejagnu
 sudo cp baseboards/* /usr/share/dejagnu/baseboards
-pip install -U git+https://github.com/bebbo/amitools.git  
+pip install -U git+https://franke.ms/git/bebbo/amitools.git
 make check
 ```
 
@@ -218,7 +218,7 @@ make check
 ```
 brew install dejagnu
 cp baseboards/* $(brew --prefix)/opt/dejagnu/share/dejagnu/baseboards
-pip install -U  git+https://github.com/bebbo/amitools.git  
+pip install -U  git+https://franke.ms/git/bebbo/amitools.git
 make check
 ```
 
@@ -266,12 +266,12 @@ If you start from scratch, switch gcc as soon as possible, e.g.:
 ```
 sudo mkdir -p /opt/amiga13
 sudo chown $USER /opt/amiga13
-git clone https://github.com/bebbo/amiga-gcc
+git clone https://franke.ms/git/bebbo/amiga-gcc
 cd amiga-gcc
 export PREFIX=/opt/amiga13
 make branch branch=amiga13.1 mod=gcc
 make all -j20
-``` 
+```
 
 ## Fortran support
 m68k-amigaos-gfortran is available now too. To build it add `ADDLANG=fortran`:
