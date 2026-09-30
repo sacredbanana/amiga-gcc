@@ -1121,6 +1121,7 @@ check-execute-g++: $(BUILD)/gcc/$(TARGET)/libnix
 	$(L2F)
 
 $(BUILD)/gcc/$(TARGET)/libnix: $(PREFIX)/$(TARGET)/libnix
+	mkdir -p $(BUILD)/gcc/$(TARGET)
 	@ln -sf $(PREFIX)/$(TARGET)/libnix $(BUILD)/gcc/$(TARGET)/libnix
 
 # =================================================
