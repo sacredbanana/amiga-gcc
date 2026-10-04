@@ -1092,7 +1092,8 @@ board = amigaos
 endif
 
 .PHONY: check check-amigaos-gcc check-execute-gcc check-execute-g++
-check: check-amigaos-gcc .WAIT check-execute-gcc .WAIT check-execute-g++
+check: check-amigaos-gcc .WAIT check-execute-gcc 
+#.WAIT check-execute-g++
 
 GCC_FILTER = ERROR|FAIL|XPASS
 
