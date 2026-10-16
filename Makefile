@@ -10,7 +10,14 @@ include disable_implicite_rules.mk
 # =================================================
 $(eval SHELL = $(shell which bash 2>/dev/null) ) 
 
-PREFIX ?= /opt/amiga
+# Use .prefix file content if it exists, otherwise fall back to /opt/amiga
+ifneq ($(wildcard .prefix),)
+    PREFIX ?= $(shell cat .prefix)
+else
+    PREFIX ?= /opt/amiga
+endif
+$(info ---> Using PREFIX = $(PREFIX))
+
 export PATH := $(PREFIX)/bin:$(PATH)
 
 TARGET ?= m68k-amigaos
