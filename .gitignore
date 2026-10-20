@@ -10,3 +10,6 @@ Output
 .repos*
 tickets
 amiga
+.project
+.settings/
+.prefix

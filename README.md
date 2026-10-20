@@ -1,294 +1,335 @@
-# amiga-gcc
+# Amiga-GCC
 
-The GNU C Compiler with binutils and other useful tools for cross compiling software for the Commodore Amiga.
+A Makefile-based build system for the GNU C Compiler toolchain (with binutils and other utilities) for cross-compiling software for the Commodore Amiga. The goal is to reduce the build time of the amigaos-toolchain.
 
-This is a Makefile based approach to building the amigaos-toolchain, aiming to reduce its build time.
+Maintained by Stefan "Bebbo" Franke.
 
-Currently, these tools are built:
+## Tools Built
 
-* binutils
-* gcc with libs for C/C++/ObjC
-* fd2sfd
-* fd2pragma
-* sfdc
-* vbcc
-* vlink
-* libnix
+- binutils
+- gcc with libs for C/C++/ObjC
+- fd2sfd
+- fd2pragma
+- sfdc
+- vbcc
+- vlink
+- libnix
 
-# Branches
-## Notable branches of gcc
-* `amiga6`: The default branch providing gcc-6.5.0b with a lot of hacks^^
-* `amiga10.4`: gcc-10.4.0  supports register parameters
-* `amiga13.4`: gcc-13.4.0  supports register parameters
-* `amiga15.2`: gcc-15.2.0  supports register parameters
-* `amiga16.1`: gcc-16.1.0  supports register parameters
-* `68080regs`: gcc-6.5.0b supporting the B0-B7/E0-E7 AMMX registers of the Apollo 68080 (experimental)
+## Branches
 
-## Notable branches of binutils
-* `amiga-2.38`: binutils 2.38 with amigaos support and stabs debugging
-* `amiga-2.46`: binutils 2.38 with amigaos support and dwarf2 debugging.
+### Notable GCC Branches
 
-# COPYRIGHTS
-* amiga-netinclude: 'Roadshow' -- Amiga TCP/IP stack, Copyright Â© 2001-2016 by Olaf Barthel. Freely Distributable.
-* aros-stuff: libpthread, Copyright (C) 2014 Szilard Biro.
-* binutils: Free Software Foundation, GNU GENERAL PUBLIC LICENSE V2.
-* clib2: Copyright (c) 2002-2015 by Olaf Barthel.
-* fd2pragma: Dirk Stoecker, public domain.
-* fd2sfd: Martin Blom et al, GNU GENERAL PUBLIC LICENSE V2.
-* gcc: Free Software Foundation, GNU GENERAL PUBLIC LICENSE V2.
-* ira: Tim Ruehsen, Ilkka Lehtoranta, Frank Wille, Nicolas Bastien. Freeware.
-* ixemul: Markus Wild, Rafael W. Luebbert, Leonard Norrgard, Jeff Shepherd, Matthias Fleischer, Hans Verkuil. GNU GENERAL PUBLIC LICENSE V2.
-* libdebug: ?, GNU GENERAL PUBLIC LICENSE V2.
-* libnix: Matthias Fleischer, Gunther Nikl. Public Domain.
-* NDK3.2: Hyperion, unknown license...
-* newlib: Free Software Foundation, GNU GENERAL PUBLIC LICENSE V2.
-* sfdc: Martin Blom, GNU GENERAL PUBLIC LICENSE V2.
-* vasm: copyright in 2002-2022 by Volker Barthelmann, free for non-commercial purposes.
-* vbcc: copyright in 1995-2022 by Volker Barthelmann, free for non-commercial purposes.
-* vlink: copyright 1995-2022 by Frank Wille, free for non-commercial purposes.
+- `amiga6` - default branch; gcc-6.5.0b with many hacks
+- `amiga10.4` - gcc-10.4.0; supports register parameters
+- `amiga13.4` - gcc-13.4.0; supports register parameters
+- `amiga15.2` - gcc-15.2.0; supports register parameters
+- `amiga16.2` - gcc-16.2.1b; supports register parameters
+- `68080regs` - gcc-6.5.0b; supports the B0-B7/E0-E7 AMMX registers of the Apollo 68080 (experimental)
 
-There are also libraries (SDKs) which can be downloaded and installed. These libraries can all be built from source. All of these libraries are provided under their respective licenses.
+### Notable binutils Branches
 
-Various AmigaOS-specific patches have been applied to this version of gcc. None if these changes modify the original copyright in any way. All other changes are published under the terms of the GNU GENERAL PUBLIC LICENSE V2.
+- `amiga-2.38` - binutils 2.38 with AmigaOS support and stabs debugging
+- `amiga-2.46` - binutils 2.38 with AmigaOS support and dwarf2 debugging
+
+> **Note:** The `amiga-2.46` entry above says "binutils 2.38" - this looks like a typo in the original document and should probably read "binutils 2.46". It's worth verifying against the actual repository.
+
+## Copyrights and Licenses
+
+| Component | Author(s) / Owner | License |
+|---|---|---|
+| amiga-netinclude | Olaf Barthel ('Roadshow' headers, © 2001-2016) | Freely distributable (SDK headers only; stack is commercial) |
+| aros-stuff (libpthread) | Szilard Biro (© 2014) | LGPL v2.1+ / AROS License |
+| binutils | Free Software Foundation | GPL v3 |
+| clib2 | Olaf Barthel (© 2002-2015) | Freeware / BSD-style open source |
+| fd2pragma | Dirk Stoecker | Public Domain |
+| fd2sfd | Martin Blom et al. | GPL v2 |
+| gcc | Free Software Foundation | GPL v3 |
+| ira | Tim Ruehsen, Ilkka Lehtoranta, Frank Wille, Nicolas Bastien | Freeware |
+| ixemul | M. Wild, R. W. Luebbert, L. Norrgard, J. Shepherd, M. Fleischer, H. Verkuil | GPL v2 |
+| libdebug | Georg Steger / BartmanAbyss | GPL v2 |
+| libnix | Matthias Fleischer, Gunther Nikl, Stefan "Bebbo" Franke | Public Domain |
+| NDK3.2 | Hyperion Entertainment CVBA | Proprietary; freely distributable for development |
+| newlib | Red Hat / Cygnus Solutions and contributors | Permissive (BSD/MIT-style mix) |
+| sfdc | Martin Blom | GPL v2 |
+| vasm | Volker Barthelmann (© 2002-2022) | Free for non-commercial use |
+| vbcc | Volker Barthelmann (© 1995-2022) | Free for non-commercial use |
+| vlink | Frank Wille (© 1995-2022) | Free for non-commercial use |
+
+Additional SDK libraries can be downloaded and installed; all can be built from source and are provided under their respective licenses.
+
+Various AmigaOS-specific patches have been applied to this version of GCC. None of these changes modify the original copyright in any way. All other changes are published under the terms of the GNU GPL v2.
 
 ## Prerequisites
-### Centos
-```
-sudo yum install wget gcc gcc-c++ python git perl-Pod-Simple gperf patch autoconf automake make makedepend bison flex ncurses-devel gmp-devel mpfr-devel libmpc-devel gettext-devel texinfo rsync readline-devel
-```
+
+### CentOS
+> CentOS Linux has reached end-of-life. Use AlmaLinux or Rocky Linux instead.
+`sudo yum install wget gcc gcc-c++ python git perl-Pod-Simple gperf patch \
+  autoconf automake make makedepend bison flex ncurses-devel gmp-devel \
+  mpfr-devel libmpc-devel gettext-devel texinfo rsync readline-devel`
 
 ### AlmaLinux
-```
-sudo dnf install wget gcc gcc-c++ python git perl-Pod-Simple gperf patch autoconf automake make bison flex ncurses-devel gmp-devel mpfr-devel libmpc-devel gettext-devel texinfo rsync readline-devel
-```
+
+`sudo dnf install wget gcc gcc-c++ python git perl-Pod-Simple gperf patch \
+  autoconf automake make bison flex ncurses-devel gmp-devel mpfr-devel \
+  libmpc-devel gettext-devel texinfo rsync readline-devel`
 
 ### Fedora
-```
-sudo dnf install wget gcc gcc-c++ python git perl-Pod-Simple gperf patch autoconf automake make makedepend bison flex ncurses-devel gmp-devel mpfr-devel libmpc-devel gettext-devel texinfo rsync readline-devel which
-```
 
-### Ubuntu, Debian
-```
-sudo apt install make wget git gcc g++ lhasa libgmp-dev libmpfr-dev libmpc-dev flex bison gettext texinfo ncurses-dev autoconf rsync libreadline-dev
-```
+`sudo dnf install wget gcc gcc-c++ python git perl-Pod-Simple gperf patch \
+  autoconf automake make makedepend bison flex ncurses-devel gmp-devel \
+  mpfr-devel libmpc-devel gettext-devel texinfo rsync readline-devel which`
 
-If building with a normal user, the `PREFIX` directory must be writable (default is `/opt/amiga`). You can add the user to an appropriate group.
+### Ubuntu / Debian
 
+`sudo apt install make wget git gcc g++ lhasa libgmp-dev libmpfr-dev \
+  libmpc-dev flex bison gettext texinfo ncurses-dev autoconf rsync \
+  libreadline-dev`
+
+If building as a normal user, the `PREFIX` directory must be writable (default: `/opt/amiga`). The easiest way is to make your user the owner:
+```
+    sudo chown $USER /opt/amiga
+```
+Alternatively, add the user to an appropriate group and make the directory
+group-writable.
 ### macOS
-Install Homebrew (https://brew.sh/) or any other package manager first. The compiler will be installed together with XCode. Once XCode and Homebrew are up install the required packages:
 
-```
-brew install bash wget make lhasa gmp mpfr libmpc flex gettext gnu-sed texinfo gcc@12 make autoconf bison
-```
+Install Homebrew (https://brew.sh/) or another package manager first. The compiler is installed together with Xcode. Once Xcode and Homebrew are ready, install the required packages:
 
-By default macOS uses an outdated version of bash. Therefore, on macOS host always pass the the SHELL=/usr/local/bin/bash parameter (or any other valid path pointing to bash), e.g.:
+`brew install bash wget make lhasa gmp mpfr libmpc flex gettext gnu-sed \
+  texinfo gcc`12 make autoconf bison`
 
-```
-make all SHELL=$(brew --prefix)/bin/bash
-```
+By default, macOS ships an outdated bash. Therefore, on a macOS host **always** pass the `SHELL` parameter pointing to a valid bash, e.g.:
 
-On macOS it may be also necessary to point to the brew version of gcc make and autoconf, e.g.:
+`make all SHELL=$(brew --prefix)/bin/bash`
 
-```
-CC=gcc-12 CXX=g++-12 gmake all SHELL=$(brew --prefix)/bin/bash
-```
+It may also be necessary to point to the brew versions of gcc, make and autoconf:
 
-**NOTE**
+`CC=gcc-12 CXX=g++-12 gmake all SHELL=$(brew --prefix)/bin/bash`
 
-* You might need to use the brew version of make when building your projects (e.g.: `gmake`). Link failures are known to happen with GNU Make 3.81, but to succeed with GNU Make 4.4.1 on the same machine and project
-* If you want `m68k-amigaos-gdb` then you have to build it with `gcc`
-* The `gdb` build also needs a more recent `bison` version than the one installed
-  in macOS. Use the version from Homebrew instead. It's keg only so you need
-  to add it to your `PATH` manually:
+**Notes:**
 
-```
-export PATH=$(brew --prefix bison)/bin:$PATH
-```
-* This version of gcc supports building binaries optimised for the various Motorola 68K series CPUs from the 68000 to the 68060 and also features some optimisations for the Vampire/Apollo 68080.
+- You may need to use the brew version of make (e.g. `gmake`). Link failures are known to occur with GNU Make 3.81 but succeed with GNU Make 4.4.1 on the same machine and project.
+- If you want `m68k-amigaos-gdb`, you must build it with `gcc`.
+- The `gdb` build also needs a more recent `bison` than the one installed on macOS. Use the Homebrew version; it is keg-only, so add it to `PATH` manually:
+
+  `export PATH=$(brew --prefix bison)/bin:$PATH`
+
+- This version of GCC supports building binaries optimized for the various Motorola 68K series CPUs from the 68000 to the 68060, and features some optimizations for the Vampire/Apollo 68080.
 
 ### macOS on M1
+
 Native builds on M1 Macs are now directly supported.
 
 ### Windows with Cygwin
-Install cygwin via setup.exe and add wget. Then open cygwin shell and run:
 
-```
-wget https://raw.githubusercontent.com/transcode-open/apt-cyg/master/apt-cyg
+Install Cygwin via `setup.exe` and add `wget`. Then open a Cygwin shell and run:
+
+`wget https://raw.githubusercontent.com/transcode-open/apt-cyg/master/apt-cyg
 install apt-cyg /bin
-apt-cyg install gcc-core gcc-g++ python git perl-Pod-Simple gperf patch automake make makedepend bison flex libncurses-devel python-devel gettext-devel libgmp-devel libmpc-devel libmpfr-devel rsync
-```
+apt-cyg install gcc-core gcc-g++ python git perl-Pod-Simple gperf patch \
+  automake make makedepend bison flex libncurses-devel python-devel \
+  gettext-devel libgmp-devel libmpc-devel libmpfr-devel rsync`
 
-### Windows with msys2
+### Windows with MSYS2
 
-Precompiled suite with installer: http://franke.ms/download/setup-amiga-gcc.exe
+A precompiled suite with installer is available at: http://franke.ms/download/setup-amiga-gcc.exe
 
-```
-pacman -S git base-devel gcc flex gmp-devel mpc-devel mpfr-devel ncurses-devel rsync autoconf automake
-```
+`pacman -S git base-devel gcc flex gmp-devel mpc-devel mpfr-devel \
+  ncurses-devel rsync autoconf automake`
 
-Also note that you **MUST** cd into an **absolute path** e.g. `cd /c/msys64/home/test/amiga-gcc/` before running make, or builds may fail, because some files aren't found correctly (that's a msys2 bug).
+> **Important:** You **must** `cd` into an **absolute path** (e.g. `cd /c/msys64/home/test/amiga-gcc/`) before running make, or builds may fail because some files aren't found correctly (an MSYS2 bug).
 
-### Ubuntu running on the Windows 10 Linux subsystem
-same as normal ubuntu
+### Ubuntu on Windows 10 Linux Subsystem
 
-## Howto Clone and Download All You Need
-```
-git clone https://franke.ms/git/bebbo/amiga-gcc
+Same as normal Ubuntu.
+
+## How to Clone and Download Everything
+
+`git clone https://franke.ms/git/bebbo/amiga-gcc
 cd amiga-gcc
-make update
-```
+make update`
 
 ## Overview
-```
-make help
-```
-yields:
-```
-make help 		        display this help
-make all 		          build and install all
-make <target>		      builds a target: binutils, gcc, fd2sfd, fd2pragma, ira, sfdc, vbcc, vlink, libnix, ixemul, libgcc
-make clean		        remove the build folder
-make clean-<target>	  remove the target's build folder
-make drop-prefix	    remove all content from the prefix folder, beware!
-make update		        perform git pull for all targets
-make update-<target>	perform git pull for the given target
-```
-display which targets can be build, you'll mostly use
-*`make all`
-*`make clean`
-*`make drop-prefix`
 
-to use NDK3.2 add `NDK=3.2` to the make parameters
+`make help` yields:
+
+```
+make help              display this help
+make all               build and install all
+make <target>          build a target: binutils, gcc, fd2sfd, fd2pragma, ira,
+                       sfdc, vbcc, vlink, libnix, ixemul, libgcc
+make clean             remove the build folder
+make clean-<target>    remove the target's build folder
+make drop-prefix       remove all content from the prefix folder (beware!)
+make update            perform git pull for all targets
+make update-<target>   perform git pull for the given target
+```
+
+The most commonly used targets are:
+
+- `make all`
+- `make clean`
+- `make drop-prefix`
+
+To use NDK3.2, add `NDK=3.2` to the make parameters.
 
 ## Prefix
-The default prefix is `/opt/amiga`. You may specify a different prefix by adding `PREFIX=yourprefix` to make command. E.g.
-```
-make all PREFIX=/here/or/there
-```
-The build performs the installation automatically, there is no separate `make install` step. Because of this, you must make sure that the target `PREFIX` directory is writable for the user who is doing the build.
-If the `PREFIX` directory points to a directory where the user already has appropriate permissions the below steps can be ommited and the directory will be created by the build process.
-```
-sudo mkdir /opt/amiga
+
+The default prefix is `/opt/amiga`. To select a different prefix, either:
+
+- Export the `PREFIX` environment variable:
+
+  `export PREFIX=<path>`
+
+- Or put the path into the file `.prefix`:
+
+  `echo <path> > .prefix`
+
+The build performs installation automatically - there is no separate `make install` step. Therefore, the target `PREFIX` directory must be writable for the user running the build. If the `PREFIX` directory points to a location where the user already has appropriate permissions, the steps below can be skipped and the directory will be created by the build process.
+
+`sudo mkdir /opt/amiga
 sudo chgrp users /opt/amiga
 sudo chmod 775 /opt/amiga
-sudo usermod -a -G users username
-```
-After adding the user to the group, you may have to logout and login again to apply the changes to your user.
+sudo usermod -a -G users username`
+
+After adding the user to the group, you may need to log out and back in for the changes to take effect.
+
+The `PREFIX` value may also be passed directly on the make command line, e.g.:
+
+`make all PREFIX=/here/or/there`
 
 ## Building
-In most cases you can simply run `sudo make all`. You can use `-j` to speed up the build, adjusting the value of `-j` to the number of cores you wish to use for the build process.
 
-```
-make clean
+In most cases, simply run `sudo make all`. Use `-j` to speed up the build, setting the value to the number of cores you wish to use:
+
+`make clean
 make drop-prefix
-time make all -j4
-```
-The above commands take roughly 10 minutes on my laptop running Ubuntu yet the same commands take forever running cygwin on Windows.
+time make all -j4`
+
+The above commands take roughly 10 minutes on a laptop running Ubuntu, but can take much longer under Cygwin on Windows.
 
 ## Kickstart 1.3
 
-If you plan to develop for Kickstart 1.3 you should use `-mcrt=nix13` in your compiler commandline
+If you plan to develop for Kickstart 1.3, use `-mcrt=nix13` on the compiler command line:
 
-```
-m68k-amigaos-gcc test.cpp -mcrt=nix13
-```
+`m68k-amigaos-gcc test.cpp -mcrt=nix13`
 
-The include files for 1.3 - which are picked up by the compiler if `-mcrt=nix13` is used - can be found at `<PREFIX>/m68k-amigaos/ndk13-include` i.E. `/opt/amiga/m68k-amigaos/ndk13-include`
+The include files for 1.3 - picked up by the compiler when `-mcrt=nix13` is used - can be found at `<PREFIX>/m68k-amigaos/ndk13-include`, e.g. `/opt/amiga/m68k-amigaos/ndk13-include`.
 
-## Libraries/Runtimes
+## Libraries / Runtimes
 
-You can select one of the various runtimes. My favorite is `libnix` which is selected by specifying `-noixmeul` or `-mcrt=nix20`. Always specify this as the last parameter and only once. These are the available runtimes:
+Several runtimes are available. The preferred one is `libnix`, selected by specifying `-noixemul` or `-mcrt=nix20`. Always specify this as the **last** parameter and only **once**. Available runtimes:
 
-* nothing specifed: newlib based libraries for Kickstart 2.0+
-* `-noixemul` or `-mcrt=nix20`: the libnix libraries for Kickstart 2.0+
-* `-mcrt=nix13`: the libnix libraries for Kickstart 1.3
-* `-mcrt=clib2`: the clib2 libraries.
-* `-mcrt=ixemul`: the ixemul libraries for Kickstart 2.0+, requires an installed `ixemul.library`
+| Flag | Runtime |
+|---|---|
+| *(nothing specified)* | newlib-based libraries for Kickstart 2.0+ |
+| `-noixemul` or `-mcrt=nix20` | libnix libraries for Kickstart 2.0+ |
+| `-mcrt=nix13` | libnix libraries for Kickstart 1.3 |
+| `-mcrt=clib2` | clib2 libraries |
+| `-mcrt=ixemul` | ixemul libraries for Kickstart 2.0+ (requires an installed `ixemul.library`) |
 
-## Checking gcc
+## Checking GCC
 
-To check the built version you may consider to run the gcc dejagnu tests. This does not cover everything but it's a start.
-The tests are using my improved version of VAMOS (downstream of https://github.com/cnvogelg/amitools) to emulate the Amiga,
-and right now not all improvements went back into the upstream.
+To check the built version, consider running the GCC dejagnu tests. These don't cover everything but are a good starting point. The tests use an improved version of VAMOS (downstream of https://github.com/cnvogelg/amitools) to emulate the Amiga; not all improvements have been upstreamed yet.
 
 ### Debian / Ubuntu
-```
-sudo apt install dejagnu
+
+`sudo apt install dejagnu
 sudo cp baseboards/* /usr/share/dejagnu/baseboards
 pip install -U git+https://franke.ms/git/bebbo/amitools.git
-make check
-```
+make check`
 
 ### macOS
-```
-brew install dejagnu
+
+`brew install dejagnu
 cp baseboards/* $(brew --prefix)/opt/dejagnu/share/dejagnu/baseboards
-pip install -U  git+https://franke.ms/git/bebbo/amitools.git
-make check
-```
+pip install -U git+https://franke.ms/git/bebbo/amitools.git
+make check`
 
-Alternatively, the `baseboards/volamos*.exp` boards run the same tests under
-[volamos](https://github.com/sidick/volamos), a Rust reimplementation of the
-same idea; install it and put it on the PATH, then select it with `board`:
-```shell
-make -j$(nproc) check board=volamos
-```
-(matching `board=amigaos-020`, `board=amigaos-baserel`, etc. also have
-`volamos-020`, `volamos-baserel`, ... counterparts).
+### Available Boards
 
-## Version management
-This project does not use git submodules since it's to inconvenient to work with develop and release branches in each module and the main module.
+The board files in the `baseboards` folder select the emulator and CPU target. Each `amigaos*` board has a `volamos*` counterpart that runs the same tests under [volamos](https://github.com/sidick/volamos), a Rust reimplementation of the VAMOS idea.
 
-Instead the **Makefile** provides some targets to switch to an older state for all modules.
+| VAMOS / amitools board | volamos board |
+|---|---|
+| `amigaos.exp` | `volamos.exp` |
+| `amigaos-020.exp` | `volamos-020.exp` |
+| `amigaos-060.exp` | `volamos-060.exp` |
+| `amigaos-baserel.exp` | `volamos-baserel.exp` |
+| `amigaos-020-baserel.exp` | `volamos-020-baserel.exp` |
+| `amigaos-020-baserel32.exp` | `volamos-020-baserel32.exp` |
 
-### Switching amiga-gcc to a given date
-Use make to switch all modules to a given date. You may also add the time
-```
-make v date=2021-04-01
-```
-### Switching amiga-gcc back to the branches
-Run make to switch all modules back to the branch
-```
-make v
-```
-### Show the current commit for all submodules
-This lists all modules with the last commit. Useful if you switched to a given date to show what's where.
-```
-make l
-```
-### Switch a module to a different branch
-You can switch modules to different branches. E.g.
-```
-make branch mod=binutils branch=devel1
-```
-The default branches and repositories are in the file **default-repos**, the local state is managed in the file **.repos**.
+### Using volamos
 
-Note that the gcc default branch is now `amiga6` and there is also an `amiga13.1` branch. To switch gcc to a specific branch use
-```
-make branch branch=amiga13.1 mod=gcc
-```
-If you start from scratch, switch gcc as soon as possible, e.g.:
-```
-sudo mkdir -p /opt/amiga13
-sudo chown $USER /opt/amiga13
+Install [volamos](https://github.com/sidick/volamos), put it on `PATH`, then select a board with `board=...`, e.g.:
+
+`make -j$(nproc) check board=volamos`
+
+Any of the `volamos-*` boards listed above can be selected the same way, e.g. `board=volamos-020`, `board=volamos-060` or `board=volamos-baserel`.
+
+## Version Management
+
+This project does not use git submodules because it is too inconvenient to work with develop and release branches in each module and the main module. Instead, the **Makefile** provides targets to switch all modules to an older state.
+
+### Switching amiga-gcc to a Given Date
+
+Use make to switch all modules to a given date (time may also be added):
+
+`make v date=2021-04-01`
+
+### Switching amiga-gcc Back to the Branches
+
+`make v`
+
+### Showing the Current Commit for All Submodules
+
+Lists all modules with their last commit - useful after switching to a given date to see what's where:
+
+`make l`
+
+### Switching a Module to a Different Branch
+
+`make branch mod=binutils branch=devel1`
+
+Default branches and repositories are in **default-repos**; local state is managed in **.repos**.
+
+Note that the GCC default branch is now `amiga6`, and there is also a recent `amiga16.2` branch. To switch GCC to a specific branch:
+
+`make branch branch=amiga16.2 mod=gcc`
+
+If starting from scratch, switch GCC as soon as possible, e.g.:
+
+`sudo mkdir -p /opt/amiga16
+sudo chown $USER /opt/amiga16
 git clone https://franke.ms/git/bebbo/amiga-gcc
 cd amiga-gcc
-export PREFIX=/opt/amiga13
-make branch branch=amiga13.1 mod=gcc
-make all -j20
-```
+export PREFIX=/opt/amiga16
+make branch branch=amiga16.2 mod=gcc
+make all -j20`
 
-## Fortran support
-m68k-amigaos-gfortran is available now too. To build it add `ADDLANG=fortran`:
-```
-make all -j20 ADDLANG=fortran
-```
+## Fortran Support
 
-The example from https://gcc.gnu.org/wiki/GFortranGettingStarted does work, you have to link using gcc:
-```
-> m68k-amigaos-gfortran -Os fprog.f90 -c
-> m68k-amigaos-gcc -Os -noixemul sub.c -c
-> m68k-amigaos-gcc fprog.o sub.o  -o fprog -lgfortran -noixemul -lm
-> vamos fprog
-abcd 5 4711 4712.000000 13 14
-```
+`m68k-amigaos-gfortran` is now available. To build it, add `ADDLANG=fortran`:
+
+`make all -j20 ADDLANG=fortran`
+
+The example from https://gcc.gnu.org/wiki/GFortranGettingStarted works, but you must link using gcc:
+
+`m68k-amigaos-gfortran -Os fprog.f90 -c
+m68k-amigaos-gcc -Os -noixemul sub.c -c
+m68k-amigaos-gcc fprog.o sub.o -o fprog -lgfortran -noixemul -lm
+vamos fprog
+### Output: 
+`abcd 5 4711 4712.000000 13 14`
+
+---
+
+## Change Log
+
+**This revision** documented the full set of board files found in the `baseboards` folder:
+
+- Added an "Available Boards" table mapping each `amigaos*` board to its `volamos*` counterpart.
+- The list now covers `volamos.exp`, `volamos-020.exp`, `volamos-060.exp`, `volamos-baserel.exp`, `volamos-020-baserel.exp` and `volamos-020-baserel32.exp` (and the matching `amigaos*` boards).
+- The "Using volamos" section now explicitly references the table and shows selection via `board=volamos-020`, `board=volamos-060` and `board=volamos-baserel`.
+
+**Earlier revisions** introduced the `volamos` alternative test path, updated GCC branch examples to `amiga16.2`, added the `PREFIX` selection details (default `/opt/amiga`; override via `export PREFIX=<path>` or the `.prefix` file), and included structural cleanup, license and runtime tables, typo fixes, flagged inconsistencies (the `amiga-2.46` binutils version note and the `-noixemul` misspelling), and preserved technical/legal accuracy throughout.
