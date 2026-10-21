@@ -259,7 +259,7 @@ clean-vbcc:
 clean-vlink:
 	rm -rf $(BUILD)/vlink
 
-clean-ndk:
+clean-ndk: clean-sfd-fix
 	rm -rf $(BUILD)/ndk*
 
 clean-libnix:
@@ -722,6 +722,55 @@ $(DOWNLOAD)/vbcc_target_m68k-kick13.lha:
 $(DOWNLOAD)/vbcc_target_m68k-amigaos.lha:
 	$(call get-file,vbcc_target,http://aminet.net/dev/c/vbcc_target_m68k-amiga.lha,vbcc_target_m68k-amigaos.lha)
 
+
+# =================================================
+# SFD preprocessing - widen short integer parameter types
+# =================================================
+# The NDK ships SFD files whose prototypes declare 8/16-bit integer parameters
+# (BYTE/UBYTE/WORD/UWORD/BOOL) that the toolchain silently promotes to 32-bit
+# in the register ABI. This pass rewrites them to their 32-bit pendants
+# (signedness preserved: BYTE->LONG, UBYTE->ULONG, WORD->LONG, UWORD->ULONG,
+# BOOL->LONG), leaving pointers, structs, typedefs and '...' untouched.
+#
+# Source : $(SFD_FIXED_DIR)
+# Output : $(BUILD)/sfd-fixed
+# Consumed by: NDK_INCLUDE_SFD and all its derived variables.
+#
+# Options:
+#   make sfd-fix SFD_FIX_RETURNS=1     also widen short *return* types
+
+SFD_FIX_SCRIPT := $(CURDIR)/tools/fix_short_params.sh
+SFD_SRC_DIR    := $(PROJECTS)/$(NDK_FOLDER_NAME_SFD)
+SFD_FIXED_DIR  := $(BUILD)/sfd-fixed
+
+SFD_FIX_INPUTS  := $(shell find 2>/dev/null $(SFD_SRC_DIR) -type f -name '*.sfd')
+SFD_FIX_OUTPUTS := $(patsubst $(SFD_SRC_DIR)/%,$(SFD_FIXED_DIR)/%,$(SFD_FIX_INPUTS))
+
+SFD_FIX_ARGS :=
+ifneq ($(SFD_FIX_RETURNS),)
+SFD_FIX_ARGS += --returns
+endif
+
+.PHONY: sfd-fix clean-sfd-fix
+
+sfd-fix: $(BUILD)/_sfd_fix_done
+
+clean-sfd-fix:
+	rm -rf $(SFD_FIXED_DIR)
+	rm -f  $(BUILD)/_sfd_fix_done
+
+$(BUILD)/_sfd_fix_done: $(SFD_FIX_SCRIPT) $(SFD_FIX_INPUTS) $(PROJECTS)/$(NDK_FOLDER_NAME).info
+	@test -x $(SFD_FIX_SCRIPT) || { \
+	    echo "error: $(SFD_FIX_SCRIPT) missing or not executable" >&2; \
+	    echo "       place fix_short_params.sh and fix_short_params.awk under tools/" >&2; \
+	    exit 1; }
+	$(L0)"sfd-fix ($(words $(SFD_FIX_INPUTS)) files)"$(L1) \
+	    rm -rf $(SFD_FIXED_DIR) && \
+	    mkdir -p $(SFD_FIXED_DIR) && \
+	    echo bash $(SFD_FIX_SCRIPT) $(SFD_SRC_DIR) $(SFD_FIXED_DIR) $(SFD_FIX_ARGS) && \
+	    bash $(SFD_FIX_SCRIPT) $(SFD_SRC_DIR) $(SFD_FIXED_DIR) $(SFD_FIX_ARGS) $(L2)
+	@echo "done" >$@
+
 # =================================================
 # L I B R A R I E S
 # =================================================
@@ -730,11 +779,11 @@ $(DOWNLOAD)/vbcc_target_m68k-amigaos.lha:
 # =================================================
 
 NDK_INCLUDE = $(shell find 2>/dev/null $(PROJECTS)/$(NDK_FOLDER_NAME_H) -type f)
-NDK_INCLUDE_SFD = $(shell find 2>/dev/null $(PROJECTS)/$(NDK_FOLDER_NAME_SFD) -type f -name *.sfd)
-NDK_INCLUDE_INLINE = $(patsubst $(PROJECTS)/$(NDK_FOLDER_NAME_SFD)/%_lib.sfd,$(PREFIX)/$(TARGET)/ndk-include/inline/%.h,$(NDK_INCLUDE_SFD))
-NDK_INCLUDE_INLINE_VBCC = $(patsubst $(PROJECTS)/$(NDK_FOLDER_NAME_SFD)/%_lib.sfd,$(PREFIX)/$(TARGET)/ndk-include/inline/%_protos.h,$(NDK_INCLUDE_SFD))
-NDK_INCLUDE_LVO    = $(patsubst $(PROJECTS)/$(NDK_FOLDER_NAME_SFD)/%_lib.sfd,$(PREFIX)/$(TARGET)/ndk-include/lvo/%_lib.i,$(NDK_INCLUDE_SFD))
-NDK_INCLUDE_PROTO  = $(patsubst $(PROJECTS)/$(NDK_FOLDER_NAME_SFD)/%_lib.sfd,$(PREFIX)/$(TARGET)/ndk-include/proto/%.h,$(NDK_INCLUDE_SFD))
+NDK_INCLUDE_SFD = $(shell find 2>/dev/null $(SFD_FIXED_DIR) -type f -name *.sfd)
+NDK_INCLUDE_INLINE = $(patsubst $(SFD_FIXED_DIR)/%_lib.sfd,$(PREFIX)/$(TARGET)/ndk-include/inline/%.h,$(NDK_INCLUDE_SFD))
+NDK_INCLUDE_INLINE_VBCC = $(patsubst $(SFD_FIXED_DIR)/%_lib.sfd,$(PREFIX)/$(TARGET)/ndk-include/inline/%_protos.h,$(NDK_INCLUDE_SFD))
+NDK_INCLUDE_LVO    = $(patsubst $(SFD_FIXED_DIR)/%_lib.sfd,$(PREFIX)/$(TARGET)/ndk-include/lvo/%_lib.i,$(NDK_INCLUDE_SFD))
+NDK_INCLUDE_PROTO  = $(patsubst $(SFD_FIXED_DIR)/%_lib.sfd,$(PREFIX)/$(TARGET)/ndk-include/proto/%.h,$(NDK_INCLUDE_SFD))
 SYS_INCLUDE2 = $(filter-out $(NDK_INCLUDE_PROTO),$(patsubst $(PROJECTS)/$(NDK_FOLDER_NAME_H)/%,$(PREFIX)/$(TARGET)/ndk-include/%, $(NDK_INCLUDE)))
 
 .PHONY: ndk-inline ndk-inline-vbcc ndk-lvo ndk-proto
@@ -746,7 +795,7 @@ $(BUILD)/ndk-include_ndk: $(BUILD)/ndk-include_ndk0 $(NDK_INCLUDE_INLINE) $(NDK_
 	@mkdir -p $(BUILD)/ndk-include/
 	@echo "done" >$@
 
-$(BUILD)/ndk-include_ndk0: $(PROJECTS)/$(NDK_FOLDER_NAME).info $(NDK_INCLUDE) $(BUILD)/fd2sfd/_done $(BUILD)/fd2pragma/_done
+$(BUILD)/ndk-include_ndk0: $(PROJECTS)/$(NDK_FOLDER_NAME).info $(NDK_INCLUDE) $(BUILD)/fd2sfd/_done $(BUILD)/fd2pragma/_done $(BUILD)/_sfd_fix_done
 	@mkdir -p $(PREFIX)/$(TARGET)/ndk-include
 	@rsync -a --no-group $(PROJECTS)/$(NDK_FOLDER_NAME_H)/* $(PREFIX)/$(TARGET)/ndk-include --exclude proto --exclude inline
 	$(L0)"STDARGing ndk"$(L1) for i in $$(find $(PREFIX)/$(TARGET)/ndk-include/clib/*protos.h -type f); do \
@@ -758,7 +807,7 @@ $(BUILD)/ndk-include_ndk0: $(PROJECTS)/$(NDK_FOLDER_NAME).info $(NDK_INCLUDE) $(
 	@mkdir -p $(PREFIX)/$(TARGET)/ndk/lib/sfd
 	@mkdir -p $(PREFIX)/$(TARGET)/ndk/lib/libs
 	@rsync -a --no-group $(PROJECTS)/$(NDK_FOLDER_NAME_FD)/* $(PREFIX)/$(TARGET)/ndk/lib/fd
-	@rsync -a --no-group $(PROJECTS)/$(NDK_FOLDER_NAME_SFD)/* $(PREFIX)/$(TARGET)/ndk/lib/sfd
+	@rsync -a --no-group $(SFD_FIXED_DIR)/* $(PREFIX)/$(TARGET)/ndk/lib/sfd
 	@rsync -a --no-group $(PROJECTS)/$(NDK_FOLDER_NAME_LIBS)/* $(PREFIX)/$(TARGET)/ndk/lib/libs
 	@mkdir -p $(PREFIX)/$(TARGET)/ndk-include/proto
 	@cp -p $(PROJECTS)/$(NDK_FOLDER_NAME_H)/proto/alib.h $(PREFIX)/$(TARGET)/ndk-include/proto
@@ -772,19 +821,19 @@ $(BUILD)/ndk-include_ndk0: $(PROJECTS)/$(NDK_FOLDER_NAME).info $(NDK_INCLUDE) $(
 
 ndk-inline: $(NDK_INCLUDE_INLINE) sfdc $(BUILD)/ndk-include_inline
 $(NDK_INCLUDE_INLINE): $(PREFIX)/bin/sfdc $(NDK_INCLUDE_SFD) $(BUILD)/ndk-include_inline $(BUILD)/ndk-include_lvo $(BUILD)/ndk-include_proto $(BUILD)/ndk-include_ndk0
-	$(L0)"sfdc inline $(@F)"$(L1) sfdc --target=m68k-gcc-amigaos --mode=macros --output=$@ $(patsubst $(PREFIX)/$(TARGET)/ndk-include/inline/%.h,$(PROJECTS)/$(NDK_FOLDER_NAME_SFD)/%_lib.sfd,$@) $(L2)
+	$(L0)"sfdc inline $(@F)"$(L1) sfdc --target=m68k-gcc-amigaos --mode=macros --output=$@ $(patsubst $(PREFIX)/$(TARGET)/ndk-include/inline/%.h,$(SFD_FIXED_DIR)/%_lib.sfd,$@) $(L2)
 
 ndk-inline-vbcc: $(NDK_INCLUDE_INLINE_VBCC) sfdc $(BUILD)/ndk-include_inline
 $(NDK_INCLUDE_INLINE_VBCC): $(PREFIX)/bin/sfdc $(NDK_INCLUDE_SFD) $(BUILD)/ndk-include_inline $(BUILD)/ndk-include_lvo $(BUILD)/ndk-include_proto $(BUILD)/ndk-include_ndk0
-	$(L0)"sfdc inline vbcc $(@F)"$(L1) sfdc --target=m68kvbcc-amigaos --mode=macros --output=$@ $(patsubst $(PREFIX)/$(TARGET)/ndk-include/inline/%_protos.h,$(PROJECTS)/$(NDK_FOLDER_NAME_SFD)/%_lib.sfd,$@) $(L2)
+	$(L0)"sfdc inline vbcc $(@F)"$(L1) sfdc --target=m68kvbcc-amigaos --mode=macros --output=$@ $(patsubst $(PREFIX)/$(TARGET)/ndk-include/inline/%_protos.h,$(SFD_FIXED_DIR)/%_lib.sfd,$@) $(L2)
 
 ndk-lvo: $(NDK_INCLUDE_LVO) sfdc
 $(NDK_INCLUDE_LVO): $(PREFIX)/bin/sfdc $(NDK_INCLUDE_SFD) $(BUILD)/ndk-include_lvo $(BUILD)/ndk-include_ndk0
-	$(L0)"sfdc lvo $(@F)"$(L1) sfdc --target=m68k-amigaos --mode=lvo --output=$@ $(patsubst $(PREFIX)/$(TARGET)/ndk-include/lvo/%_lib.i,$(PROJECTS)/$(NDK_FOLDER_NAME_SFD)/%_lib.sfd,$@) $(L2)
+	$(L0)"sfdc lvo $(@F)"$(L1) sfdc --target=m68k-amigaos --mode=lvo --output=$@ $(patsubst $(PREFIX)/$(TARGET)/ndk-include/lvo/%_lib.i,$(SFD_FIXED_DIR)/%_lib.sfd,$@) $(L2)
 
 ndk-proto: $(NDK_INCLUDE_PROTO) sfdc
 $(NDK_INCLUDE_PROTO): $(PREFIX)/bin/sfdc $(NDK_INCLUDE_SFD)	$(BUILD)/ndk-include_proto $(BUILD)/ndk-include_ndk0
-	$(L0)"sfdc proto $(@F)"$(L1) sfdc --target=m68k-amigaos --mode=proto --output=$@ $(patsubst $(PREFIX)/$(TARGET)/ndk-include/proto/%.h,$(PROJECTS)/$(NDK_FOLDER_NAME_SFD)/%_lib.sfd,$@) $(L2)
+	$(L0)"sfdc proto $(@F)"$(L1) sfdc --target=m68k-amigaos --mode=proto --output=$@ $(patsubst $(PREFIX)/$(TARGET)/ndk-include/proto/%.h,$(SFD_FIXED_DIR)/%_lib.sfd,$@) $(L2)
 
 $(BUILD)/ndk-include_inline: $(PROJECTS)/$(NDK_FOLDER_NAME).info
 	@mkdir -p $(PREFIX)/$(TARGET)/ndk-include/inline
@@ -1200,6 +1249,7 @@ branch:
 	    echo "$(mod) $$url $(branch)" >> .repos; \
 	    if [ -d  projects/$(mod) ]; then \
 	      pushd projects/$(mod); \
+	      git remote set-branches --add origin $(branch) \
 	      git fetch origin $(branch):$(branch); \
 	      git checkout $(branch); \
 	      git branch --set-upstream-to=origin/$(branch) $(branch); \
