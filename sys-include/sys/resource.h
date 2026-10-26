@@ -1,6 +1,7 @@
 #ifndef _SYS_RESOURCE_H_
 #define _SYS_RESOURCE_H_
 
+#include <sys/cdefs.h>
 #include <sys/time.h>
 
 /*
@@ -61,6 +62,9 @@
 
 #define	RUSAGE_SELF	0		/* calling process */
 #define	RUSAGE_CHILDREN	-1		/* terminated child processes */
+#if __GNU_VISIBLE
+#define	RUSAGE_THREAD	1
+#endif
 
 struct rusage {
 	struct timeval ru_utime; /* user time used */
@@ -74,8 +78,12 @@ struct rlimit {
 	rlim_t rlim_max; /* Hard limit (ceiling for rlim_cur) */
 };
 
+__BEGIN_DECLS
+
 __stdargs int getrusage(int, struct rusage*);
 __stdargs int getrlimit(int resource, struct rlimit *rlim);
 __stdargs int setrlimit(int resource, struct rlimit *rlim);
+
+__END_DECLS
 
 #endif
