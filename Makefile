@@ -973,9 +973,11 @@ LIBGCCS := $(patsubst %,$(PREFIX)/lib/gcc/$(TARGET)/$(GCC_VERSION)/%,$(LIBGCCS_N
 
 libgcc: $(BUILD)/gcc/_libgcc_done
 
-$(BUILD)/gcc/_libgcc_done: $(BUILD)/libnix/_done $(BUILD)/libpthread/_done $(LIBAMIGA) $(shell find 2>/dev/null $(PROJECTS)/gcc/libgcc -type f)
+$(BUILD)/gcc/_libgcc_done: $(shell find 2>/dev/null $(PROJECTS)/gcc/libgcc -type f) | $(BUILD)/libnix/_done $(LIBAMIGA)
 	$(L0)"make libgcc"$(L1) $(MAKE) -C $(BUILD)/gcc all-target $(L2)
 	$(L0)"install libgcc"$(L1) $(MAKE) -C $(BUILD)/gcc install-target $(L2)
+	mkdir -p $(BUILD)/gcc/$(TARGET)
+	@ln -sf $(PREFIX)/$(TARGET)/libnix $(BUILD)/gcc/$(TARGET)/libnix	
 	@echo "done" >$@
 
 # =================================================
@@ -1154,7 +1156,7 @@ check: check-amigaos-gcc .WAIT check-execute-gcc
 GCC_FILTER = ERROR|FAIL|XPASS
 
 check-amigaos-gcc: FILTER = $(GCC_FILTER)
-check-amigaos-gcc: $(BUILD)/gcc/$(TARGET)/libnix
+check-amigaos-gcc: $(BUILD)/libnix/_done $(BUILD)/gcc/_libgcc_done
 	$(L0)"check-amigaos-gcc"$(L1) \
 	LC_ALL=C LANG=C \
 	$(MAKE) -C $(BUILD)/gcc check-gcc-c \
@@ -1162,7 +1164,7 @@ check-amigaos-gcc: $(BUILD)/gcc/$(TARGET)/libnix
 	$(L2F)
 
 check-execute-gcc: FILTER = $(GCC_FILTER)
-check-execute-gcc: $(BUILD)/gcc/$(TARGET)/libnix
+check-execute-gcc: $(BUILD)/libnix/_done $(BUILD)/gcc/_libgcc_done
 	$(L0)"check-execute-gcc"$(L1) \
 	LC_ALL=C LANG=C \
 	$(MAKE) -C $(BUILD)/gcc check-gcc-c \
@@ -1170,16 +1172,41 @@ check-execute-gcc: $(BUILD)/gcc/$(TARGET)/libnix
 	$(L2F)
 
 check-execute-g++: FILTER = $(GCC_FILTER)
-check-execute-g++: $(BUILD)/gcc/$(TARGET)/libnix
+check-execute-g++: $(BUILD)/libnix/_done $(BUILD)/gcc/_libgcc_done
 	$(L0)"check-execute-g++"$(L1) \
 	LC_ALL=C LANG=C \
 	$(MAKE) -C $(BUILD)/gcc check-c++ \
 	  "RUNTESTFLAGS=--target_board=$(board) compat.exp=* "\
 	$(L2F)
 
-$(BUILD)/gcc/$(TARGET)/libnix: $(PREFIX)/$(TARGET)/libnix
-	mkdir -p $(BUILD)/gcc/$(TARGET)
-	@ln -sf $(PREFIX)/$(TARGET)/libnix $(BUILD)/gcc/$(TARGET)/libnix
+# and rebuilt on every run (-B), since they do not depend on the compiler.
+.PHONY: check-libnix
+check-libnix: FILTER = $(GCC_FILTER)
+check-libnix: $(BUILD)/libnix/_done $(BUILD)/gcc/_libgcc_done
+	@set -o pipefail; $(MAKE) --no-print-directory -B -C $(PROJECTS)/libnix/test check-target \
+	  CROSS_CC=$(PREFIX)/bin/$(TARGET)-gcc SIM=$(PREFIX)/bin/volamos \
+	  SIMFLAGS="--stack 4K --sanitize" 2>&1 | tee $@.summary.txt
+
+# libc-test, musl's testsuite: its math tests on one C runtime, built with
+# libc-test-cflags and run under volamos, see scripts/libc-test.  Not part of
+# make check: they still have failures to sort out.
+#   make check-libc-test libc-test-crt=newlib libc-test-cflags="-m68020-60 -m68881"
+LIBC_TEST_URL = https://repo.or.cz/libc-test.git
+libc-test-crt ?= nix20
+libc-test-cflags ?=
+
+$(PROJECTS)/libc-test/Makefile:
+	cd $(PROJECTS) && git clone --depth 1 $(LIBC_TEST_URL)
+
+# + for the jobserver: libc-test's make, which the script runs, shares this one's -j
+.PHONY: check-libc-test
+check-libc-test: $(PROJECTS)/libc-test/Makefile $(BUILD)/libnix/_done $(BUILD)/gcc/_libgcc_done
+	-set -o pipefail; scripts/libc-test --group functional  $(PROJECTS)/libc-test \
+	  $(BUILD)/libc-test/$(libc-test-crt)$(subst $() ,,$(libc-test-cflags)) \
+	  $(PREFIX) $(libc-test-crt) $(libc-test-cflags) | tee $@.summary.txt
+	-set -o pipefail; scripts/libc-test --group math  $(PROJECTS)/libc-test \
+	  $(BUILD)/libc-test/$(libc-test-crt)$(subst $() ,,$(libc-test-cflags)) \
+	  $(PREFIX) $(libc-test-crt) $(libc-test-cflags) | tee $@.summary.txt
 
 # =================================================
 # info
