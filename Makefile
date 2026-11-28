@@ -61,24 +61,12 @@ NDK_FOLDER_NAME_SFD  := NDK_3.9/Include/sfd
 NDK_FOLDER_NAME_LIBS := NDK_3.9/Include/linker_libs
 endif
 
+CFLAGS ?= -Os
+CXXFLAGS ?= $(CFLAGS)
 CFLAGS_FOR_TARGET ?= -O2 -fomit-frame-pointer
 CXXFLAGS_FOR_TARGET ?= $(CFLAGS_FOR_TARGET) -fno-exceptions -fno-rtti
 
-# On macOS with Xcode 15+ (ld-classic 957+), GCC 12 emits UNSIGND eh_frame
-# relocations for external symbols that the updated linker rejects as bindingNone.
-# Use GCC 16 which does not trigger this issue.
-# GCC 16 at -Os generates C4 (unified) constructor references not in libstdc++.dylib;
-# use -O2 instead.
-ifeq ($(UNAME_S), Darwin)
-CC ?= gcc-16
-CXX ?= g++-16
-CFLAGS ?= -O2
-else
-CFLAGS ?= -Os
-endif
-CXXFLAGS ?= $(CFLAGS)
-
-E:=CC="$(CC)" CXX="$(CXX)" CFLAGS="$(CFLAGS)" CXXFLAGS="$(CXXFLAGS)" CFLAGS_FOR_BUILD="$(CFLAGS)" CXXFLAGS_FOR_BUILD="$(CXXFLAGS)"  CFLAGS_FOR_TARGET="$(CFLAGS_FOR_TARGET)" CXXFLAGS_FOR_TARGET="$(CFLAGS_FOR_TARGET)"
+E:=CFLAGS="$(CFLAGS)" CXXFLAGS="$(CXXFLAGS)" CFLAGS_FOR_BUILD="$(CFLAGS)" CXXFLAGS_FOR_BUILD="$(CXXFLAGS)"  CFLAGS_FOR_TARGET="$(CFLAGS_FOR_TARGET)" CXXFLAGS_FOR_TARGET="$(CFLAGS_FOR_TARGET)"
 
 THREADS ?= no
 
@@ -156,12 +144,11 @@ endef
 # =================================================
 
 .PHONY: x init
-x:
-	@if [ "$(sdk)" == "" ]; then \
-		$(MAKE) help; \
-	else \
-		$(MAKE) sdk; \
-	fi
+ifeq ($(sdk),)
+x: help
+else
+x: sdk
+endif
 
 # =================================================
 # help
@@ -384,11 +371,7 @@ update-mpfr:
 # =================================================
 # binutils
 # =================================================
-CONFIG_BINUTILS =--prefix=$(PREFIX) --target=$(TARGET) --disable-werror --enable-tui --disable-nls
-
-ifneq (m68k-elf,$(TARGET))
-CONFIG_BINUTILS += --disable-plugins
-endif
+CONFIG_BINUTILS =--prefix=$(PREFIX) --target=$(TARGET) --disable-werror --enable-tui --disable-nls --enable-plugins
 
 # FreeBSD, OSX : libs added by the command brew install gmp
 ifeq (Darwin, $(findstring Darwin, $(UNAME_S)))
@@ -770,7 +753,7 @@ $(BUILD)/ndk-include_ndk0: $(PROJECTS)/$(NDK_FOLDER_NAME).info $(NDK_INCLUDE) $(
 
 ndk-inline: $(NDK_INCLUDE_INLINE) sfdc $(BUILD)/ndk-include_inline
 $(NDK_INCLUDE_INLINE): $(PREFIX)/bin/sfdc $(NDK_INCLUDE_SFD) $(BUILD)/ndk-include_inline $(BUILD)/ndk-include_lvo $(BUILD)/ndk-include_proto $(BUILD)/ndk-include_ndk0
-	$(L0)"sfdc inline $(@F)"$(L1) sfdc --target=m68k-amigaos --mode=macros --output=$@ $(patsubst $(PREFIX)/$(TARGET)/ndk-include/inline/%.h,$(PROJECTS)/$(NDK_FOLDER_NAME_SFD)/%_lib.sfd,$@) $(L2)
+	$(L0)"sfdc inline $(@F)"$(L1) sfdc --target=m68k-gcc-amigaos --mode=macros --output=$@ $(patsubst $(PREFIX)/$(TARGET)/ndk-include/inline/%.h,$(PROJECTS)/$(NDK_FOLDER_NAME_SFD)/%_lib.sfd,$@) $(L2)
 
 ndk-inline-vbcc: $(NDK_INCLUDE_INLINE_VBCC) sfdc $(BUILD)/ndk-include_inline
 $(NDK_INCLUDE_INLINE_VBCC): $(PREFIX)/bin/sfdc $(NDK_INCLUDE_SFD) $(BUILD)/ndk-include_inline $(BUILD)/ndk-include_lvo $(BUILD)/ndk-include_proto $(BUILD)/ndk-include_ndk0
@@ -839,7 +822,7 @@ $(BUILD)/ndk-include_ndk13: $(BUILD)/ndk-include_ndk $(BUILD)/fd2sfd/_done $(BUI
 	@mkdir -p $(PREFIX)/$(TARGET)/ndk/lib/sfd13
 	@for i in $(PREFIX)/$(TARGET)/ndk/lib/fd13/*; do fd2sfd $$i $(PREFIX)/$(TARGET)/ndk13-include/clib/$$(basename $$i _lib.fd)_protos.h > $(PREFIX)/$(TARGET)/ndk/lib/sfd13/$$(basename $$i .fd).sfd; done
 	$(L0)"macros+protos ndk13"$(L1) for i in $(PREFIX)/$(TARGET)/ndk/lib/sfd13/*; do \
-	  sfdc --target=m68k-amigaos --mode=macros --output=$(PREFIX)/$(TARGET)/ndk13-include/inline/$$(basename $$i _lib.sfd).h $$i; \
+	  sfdc --target=m68k-gcc-amigaos --mode=macros --output=$(PREFIX)/$(TARGET)/ndk13-include/inline/$$(basename $$i _lib.sfd).h $$i; \
 	  sfdc --target=m68k-amigaos --mode=proto --output=$(PREFIX)/$(TARGET)/ndk13-include/proto/$$(basename $$i _lib.sfd).h $$i; \
 	done $(L2)
 	$(L0)"STDARGing ndk13"$(L1) for i in $$(find $(PREFIX)/$(TARGET)/ndk13-include/clib/*protos.h -type f); do \
@@ -867,7 +850,8 @@ $(PROJECTS)/amiga-netinclude/README.md:
 # =================================================
 
 # Alle lokalen .a und .o Dateien finden
-LOCAL_LIBS := $(shell find lib -type f \( -name '*.a' -o -name '*.o' \))
+# Alle lokalen .a und .o Dateien finden, außer libstubs.a
+LOCAL_LIBS := $(shell find lib -type f -not -name "libstubs.a" \( -name '*.a' -o -name '*.o' \))
 
 # Zielpfade erzeugen: lib/foo/bar.a â†’ $(PREFIX)/$(TARGET)/lib/foo/bar.a
 LIBAMIGA := $(patsubst lib/%, $(PREFIX)/$(TARGET)/lib/%, $(LOCAL_LIBS))
@@ -877,10 +861,15 @@ LOCAL_LDS := $(shell find lib/ldscripts -type f)
 LDS_TARGET := $(patsubst lib/%, $(PREFIX)/$(TARGET)/lib/%, $(LOCAL_LDS))
 
 .PHONY: libamiga
-libamiga: $(LIBAMIGA) $(LDS_TARGET)
+
+libamiga: $(BUILD)/_libamiga_done
+
+$(BUILD)/_libamiga_done: $(LIBAMIGA) $(LDS_TARGET)
+	@mkdir -p $(@D)
 	@rsync -ar --delete --no-group sys-include/* $(PREFIX)/$(TARGET)/sys-include
 	@echo "synced sys-include into $(PREFIX)/$(TARGET)/sys-include"
 	@echo "Copied $(words $(LIBAMIGA)) libraries and $(words $(LDS_TARGET)) ldscripts into $(PREFIX)/$(TARGET)/lib"
+	@echo done > $@
 
 # Pattern rule: jede einzelne Datei kopieren
 $(PREFIX)/$(TARGET)/lib/%: lib/%
@@ -895,7 +884,7 @@ LIBNIX_SRC = $(shell find 2>/dev/null $(PROJECTS)/libnix -not \( -path $(PROJECT
 
 libnix: $(BUILD)/libnix/_done
 
-$(BUILD)/libnix/_done: libamiga $(BUILD)/ndk-include_ndk $(BUILD)/ndk-include_ndk13 $(BUILD)/_netinclude $(BUILD)/binutils/_done $(BUILD)/gcc/_done $(PROJECTS)/libnix/Makefile.gcc6 $(LIBAMIGA) $(LIBNIX_SRC)
+$(BUILD)/libnix/_done: $(BUILD)/_libamiga_done $(BUILD)/ndk-include_ndk $(BUILD)/ndk-include_ndk13 $(BUILD)/_netinclude $(BUILD)/binutils/_done $(BUILD)/gcc/_done $(PROJECTS)/libnix/Makefile.gcc6 $(LIBAMIGA) $(LIBNIX_SRC)
 	@mkdir -p $(PREFIX)/$(TARGET)/libnix/lib/libnix
 	@mkdir -p $(BUILD)/libnix
 	@mkdir -p $(PREFIX)/lib/gcc/$(TARGET)/$(GCC_VERSION)
@@ -1043,17 +1032,22 @@ $(DOWNLOAD)/ixemul-sdk.lha:
 # =================================================
 # sdk installation
 # =================================================
-.PHONY: sdk all-sdk
+SDKS0 := $(shell find sdk/*.sdk)
+SDKS  := $(patsubst sdk/%.sdk,%,$(SDKS0))
+
+.PHONY: sdk all-sdk $(SDKS)
+
+ifeq ($(sdk),)
+sdk: libnix $(BUILD)/_lha_done all-sdk
+else
 sdk: libnix $(BUILD)/_lha_done
 	$(L0)"sdk $(sdk)"$(L1) $(PWD)/sdk/install install $(sdk) $(PREFIX) $(L2)
+endif
 
-SDKS0=$(shell find sdk/*.sdk)
-SDKS=$(patsubst sdk/%.sdk,%,$(SDKS0))
-.PHONY: $(SDKS)
 all-sdk: $(SDKS)
 
 $(SDKS): libnix lha
-	$(MAKE) sdk=$@
+	@$(MAKE) -s --no-print-directory sdk=$@
 
 # =================================================
 # update repos
@@ -1085,11 +1079,22 @@ board = amigaos
 endif
 
 .PHONY: check
-check:
+check: 
 	@ln -sf $(PREFIX)/$(TARGET)/libnix $(BUILD)/gcc/$(TARGET)/libnix
 	LC_ALL=C LANG=C \
 	$(MAKE) -C $(BUILD)/gcc check-gcc-c \
 	  "RUNTESTFLAGS=--target_board=$(board) execute.exp=* SIM=vamos" \
+	| grep '# of\|PASS\|FAIL\|===\|Running\|Using'
+
+# =================================================
+# Amiga tests via DejaGnu
+# =================================================
+.PHONY: check-amiga
+check-amiga: 
+	@ln -sf $(PREFIX)/$(TARGET)/libnix $(BUILD)/gcc/$(TARGET)/libnix
+	LC_ALL=C LANG=C \
+	$(MAKE) -C $(BUILD)/gcc check-gcc-c \
+	  "RUNTESTFLAGS=--target_board=$(board) amiga.exp=* SIM=vamos" \
 	| grep '# of\|PASS\|FAIL\|===\|Running\|Using'
 
 # =================================================
@@ -1356,7 +1361,7 @@ LIBSDLMIXER=SDL_mixer-SDL-1.2
 # 1=module name
 MULTICC_SDLMIXER = $(L0)"compiling $1"$(L1) $(foreach T,$(subst MODNAME,$1,$(MULTI)), cd $(BUILD)/$(word 1,$(subst :, ,${T})) && \
 	$(TARGET)-gcc -c $$(grep "CFLAGS  =" Makefile | cut -d "=" -f 2 | sed -e 's|srcdir|$(PROJECTS)/${T}|g') $$(grep "EXTRA_CFLAGS =" Makefile | cut -d "=" -f 2) \
-	-I $(PREFIX)/include/SDL \
+	-Wno-implicit-function-declaration -I $(PREFIX)/include/SDL \
 	$(PROJECTS)/$1/*.c && \
 	$(TARGET)-ar rcs $2 *.o \
 	;) $(L2)
