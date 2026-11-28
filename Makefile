@@ -172,6 +172,8 @@ help:
 	@echo "make r   					print the remote for each project"
 	@echo "make v [date=<date>]				checkout all projects for a given date, checkout to branch if no date given"
 	@echo "make branch branch=<branch> mod=<module>	switch the module to the given branch"
+	@echo "make native					build gcc+binutils that run on AmigaOS (needs the cross toolchain in PREFIX)"
+	@echo "make native-package				package the native toolchain as lha with an Amiga Installer script"
 	@echo ""
 	@echo "the optional parameter THREADS=posix will build it with thread support"
 
@@ -376,7 +378,7 @@ CONFIG_BINUTILS =--prefix=$(PREFIX) --target=$(TARGET) --disable-werror --enable
 # FreeBSD, OSX : libs added by the command brew install gmp
 ifeq (Darwin, $(findstring Darwin, $(UNAME_S)))
 	BREW_PREFIX := $$(brew --prefix)
-	CONFIG_BINUTILS += --with-libgmp-prefix=$(BREW_PREFIX)
+	CONFIG_BINUTILS += --with-libgmp-prefix=$(BREW_PREFIX) --with-gmp=$(BREW_PREFIX) --with-mpfr=$(BREW_PREFIX)
 endif
 
 ifeq (FreeBSD, $(findstring FreeBSD, $(UNAME_S)))
@@ -864,7 +866,7 @@ LDS_TARGET := $(patsubst lib/%, $(PREFIX)/$(TARGET)/lib/%, $(LOCAL_LDS))
 
 libamiga: $(BUILD)/_libamiga_done
 
-$(BUILD)/_libamiga_done: $(LIBAMIGA) $(LDS_TARGET)
+$(BUILD)/_libamiga_done: $(LIBAMIGA) $(LDS_TARGET) $(BUILD)/gcc/_done
 	@mkdir -p $(@D)
 	@rsync -ar --delete --no-group sys-include/* $(PREFIX)/$(TARGET)/sys-include
 	@echo "synced sys-include into $(PREFIX)/$(TARGET)/sys-include"
@@ -1440,3 +1442,8 @@ $(PROJECTS)/$(LIBSDLTTF)/configure: $(DOWNLOAD)/$(LIBSDLTTF).tar.gz $(BUILD)/lib
 
 $(DOWNLOAD)/$(LIBSDLTTF).tar.gz:
 	$(call get-file,$(LIBSDLTTF),https://github.com/SDL-mirror/SDL_ttf/archive/SDL-1.2.tar.gz,$(LIBSDLTTF).tar.gz)
+
+# =================================================
+# AmigaOS-hosted (native) toolchain, see native.mk
+# =================================================
+include native.mk

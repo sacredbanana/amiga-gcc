@@ -1,0 +1,212 @@
+; $VER: Install-GCC @GCC_VERSION@ (@PKG_DATE@)
+;
+; Amiga Installer script for the AmigaOS-hosted GCC @GCC_VERSION@ toolchain.
+;
+; What goes where:
+;   C:            the commands you type: gcc, g++, cpp, as, ld, ar, ...
+;   <dir>/GCC     compiler internals (cc1, collect2, ...), include files and
+;                 link libraries.  You choose <dir>; GCC: is assigned to it.
+;
+; The compiler finds everything through GCC:, so the assign is required.
+; It is made immediately and added to S:User-Startup so it survives a reboot.
+
+(set #version "@GCC_VERSION@")
+(set #sdk-mb "@SDK_MB@")
+(set #c-mb "@C_MB@")
+(set @app-name (cat "GCC " #version))
+
+; The package's own drawer.  Installer does not necessarily run in it (started
+; from a Shell, relative names are not found), but @icon is the path the
+; script was started with, from Workbench or from a Shell.
+(set #src (pathonly @icon))
+
+; ---------------------------------------------------------------------
+; requirements
+; ---------------------------------------------------------------------
+
+(if (< (/ (getversion "exec.library" (resident)) 65536) 37)
+  (abort "GCC " #version " needs AmigaOS 2.04 (V37) or newer.")
+)
+
+(set #cpu (database "cpu"))
+(if (or (= #cpu "68000") (= #cpu "68010"))
+  (abort "GCC " #version " was compiled for a 68020 or better.\n\n"
+         "This machine has a " #cpu ".")
+)
+
+; ---------------------------------------------------------------------
+; install or remove
+; ---------------------------------------------------------------------
+
+(welcome (cat "Welcome to the installation of GCC " #version
+              ", the GNU C/C++ compiler running natively on AmigaOS."))
+
+(set #mode
+  (askchoice
+    (prompt "What would you like to do?")
+    (help "Install copies the compiler to your hard disk and sets up the "
+          "GCC: assign.\n\n"
+          "Remove deletes a previous installation: the commands in C:, the "
+          "drawer GCC: points to, and the assign.")
+    (choices "Install GCC" "Remove GCC")
+    (default 0)
+  )
+)
+
+; =====================================================================
+; REMOVE
+; =====================================================================
+; Installer 44.10's own lookups cannot be trusted here: on AmiKit
+; (exists "C:gcc") returns 0 and (getassign "GCC" "a") returns "" although
+; both exist.  So the install records the drawer in the variable
+; GCC_INSTALLDIR (ENV: and ENVARC:), and the removal does its work with
+; AmigaDOS commands, which resolve paths and multi-assigns properly.
+(if (= #mode 1)
+  (
+    (set #dir (getenv "GCC_INSTALLDIR"))
+    (if (= #dir "") (set #dir (getassign "GCC" "a")))
+    ; only ever delete a drawer named GCC: a damaged variable must not
+    ; turn into "Delete Work: ALL"
+    (if (<> (fileonly #dir) "GCC") (set #dir ""))
+    (if (askbool
+          (prompt "Remove GCC " #version "?\n\n"
+                  "The compiler commands will be deleted from C:"
+                  (if (<> #dir "") (cat ",\nthe drawer " #dir " will be deleted with everything in it,") "")
+                  "\nand the GCC: assign will be removed.")
+          (help "Nothing outside the GCC drawer and the listed C: commands is touched.")
+          (choices "Remove" "Cancel")
+          (default 0))
+      (
+@C_DELETE@
+        (run "Assign >NIL: GCC: REMOVE" (safe))
+        (if (<> #dir "")
+          (
+            (run (cat "Delete >NIL: \"" #dir "\" ALL QUIET FORCE") (safe))
+            (run (cat "Delete >NIL: \"" #dir ".info\" QUIET FORCE") (safe))
+          )
+          (message "The GCC drawer could not be located, so it was not deleted.  "
+                   "Delete it by hand." (all))
+        )
+        (run "Delete >NIL: ENV:GCC_INSTALLDIR QUIET FORCE" (safe))
+        (run "Delete >NIL: ENVARC:GCC_INSTALLDIR QUIET FORCE" (safe))
+        ; the Installer cannot delete a startup block and ignores an empty
+        ; command, so leave a comment in it
+        (startup "GCC"
+          (prompt "The GCC: assign will be removed from S:User-Startup.")
+          (help @startup-help)
+          (command "; GCC was removed\n")
+        )
+        (message "GCC " #version " has been removed." (all))
+      )
+    )
+    (exit (quiet))
+  )
+)
+
+; =====================================================================
+; INSTALL
+; =====================================================================
+
+(if (< (database "total-mem") 16000000)
+  (message "This machine has less than 16 MB of memory.\n\n"
+           "GCC needs a lot of memory: plan on 16 MB for small C files, "
+           "and 64 MB or more for C++ or -O2 on big sources.\n\n"
+           "You can install anyway." (all))
+)
+
+(set #old (getenv "GCC_INSTALLDIR"))
+(if (= #old "") (set #old (getassign "GCC" "a")))
+(if (<> #old "")
+  (if (= 0 (askbool
+             (prompt "GCC: is already assigned to\n\n" #old "\n\n"
+                     "This may be an older GCC, or another compiler (ADE, GeekGadgets).  "
+                     "Installing will point GCC: at the new installation instead.")
+             (help "If you continue, the old drawer is left in place; only the "
+                   "assign changes.  To keep both, cancel and rename or remove "
+                   "the old GCC: assign first.")
+             (choices "Continue" "Cancel")
+             (default 1)))
+    (exit (quiet))
+  )
+)
+
+(set #parent
+  (askdir
+    (prompt "Where should the GCC SDK be installed?\n\n"
+            "A drawer named \"GCC\" will be created there for the compiler internals, "
+            "include files and link libraries (about " #sdk-mb " MB).  "
+            "GCC: will be assigned to it.")
+    (help "Choose a partition with enough free space, for example Work:.\n\n"
+          "The commands you type (gcc, g++, as, ld, ...) are installed to C: "
+          "(about " #c-mb " MB); everything else goes into the GCC drawer.\n\n"
+          @askdir-help)
+    (default @default-dest)
+  )
+)
+; Do not assign #parent back to @default-dest: Installer 44.10 then frees
+; the string twice and crashes ("Memory header not located").
+(set #gccdir (tackon #parent "GCC"))
+
+(if (= (exists #gccdir) 1)
+  (abort "A file named\n\n" #gccdir "\n\nis in the way.  Rename or delete it, then try again.")
+)
+
+; ---------------------------------------------------------------------
+; the SDK drawer
+; ---------------------------------------------------------------------
+(complete 0)
+(makedir #gccdir
+  (prompt "Creating the drawer " #gccdir)
+  (help @makedir-help)
+  (infos)
+)
+
+(copyfiles
+  (prompt "Copying the compiler internals, include files and libraries to " #gccdir)
+  (help @copyfiles-help)
+  (source (tackon #src "GCC"))
+  (dest #gccdir)
+  (all)
+)
+(complete 80)
+
+; ---------------------------------------------------------------------
+; the commands
+; ---------------------------------------------------------------------
+(copyfiles
+  (prompt "Copying the GCC commands to C:")
+  (help @copyfiles-help)
+  (source (tackon #src "C"))
+  (dest "C:")
+  (all)
+  (confirm)
+)
+(complete 95)
+
+; ---------------------------------------------------------------------
+; GCC: now and after every reboot
+; ---------------------------------------------------------------------
+(makeassign "GCC" #gccdir)
+
+; remember where the drawer is, for "Remove GCC" (see the REMOVE part)
+(textfile (dest "ENV:GCC_INSTALLDIR") (append #gccdir))
+(textfile (dest "ENVARC:GCC_INSTALLDIR") (append #gccdir))
+
+(startup "GCC"
+  (prompt "So that GCC: exists after every reboot, this line will be added "
+          "to S:User-Startup:\n\n"
+          "Assign GCC: \"" #gccdir "\"")
+  (help @startup-help)
+  (command "Assign >NIL: GCC: \"" #gccdir "\"\n")
+)
+(complete 100)
+
+(message "GCC " #version " is installed.\n\n"
+         "Try it in a Shell:\n\n"
+         "    gcc -O2 -o hello hello.c\n"
+         "    g++ -O2 -o hello hello.cpp\n\n"
+         "Programs use libnix by default (Kickstart 2.0+); add -mcrt=nix13 for "
+         "Kickstart 1.3.  Temporary files go to T:, so keep RAM: or T: roomy "
+         "for large sources." (all))
+
+(exit (quiet))
