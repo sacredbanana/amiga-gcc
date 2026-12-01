@@ -1110,7 +1110,7 @@ ifeq ($(sdk),)
 sdk: libnix $(BUILD)/_lha_done all-sdk
 else
 sdk: libnix $(BUILD)/_lha_done
-	$(L0)"sdk $(sdk)"$(L1) $(PWD)/sdk/install install $(sdk) $(PREFIX) $(L2)
+	$(L0)"sdk $(sdk)"$(L1) SED=$(SED) $(PWD)/sdk/install install $(sdk) $(PREFIX) $(L2)
 endif
 
 all-sdk: $(SDKS)
