@@ -9,7 +9,7 @@ ixemul             https://github.com/x/y				master
 lha                https://github.com/jca02266/lha				master
 libdebug           https://github.com/adtools/libdebug			master
 libnix             https://franke.ms/git/bebbo/libnix				master
-libSDL12           https://github.com/AmigaPorts/libSDL12		master
+libSDL12           https://codeberg.org/bebbo/libSDL12		master
 newlib-cygwin      https://franke.ms/git/bebbo/newlib-cygwin		amiga
 sfdc               https://franke.ms/git/bebbo/sfdc				master
 vasm               https://github.com/mheyer32/vasm			    master

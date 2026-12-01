@@ -337,7 +337,7 @@ update-vbcc: $(PROJECTS)/vbcc/Makefile
 update-vlink: $(PROJECTS)/vlink/Makefile
 	@cd $(PROJECTS)/vlink && git pull
 
-update-libnix: $(PROJECTS)/libnix/Makefile.gcc6
+update-libnix: $(PROJECTS)/libnix/Makefile
 	@cd $(PROJECTS)/libnix && git pull
 
 update-ixemul: $(PROJECTS)/ixemul/configure
@@ -954,17 +954,17 @@ LIBNIX_SRC = $(shell find -L 2>/dev/null $(PROJECTS)/libnix -not \( -path $(PROJ
 
 libnix: $(BUILD)/libnix/_done
 
-$(BUILD)/libnix/_done: $(BUILD)/_libamiga_done $(BUILD)/ndk-include_ndk $(BUILD)/ndk-include_ndk13 $(BUILD)/_netinclude $(BUILD)/binutils/_done $(BUILD)/gcc/_done $(PROJECTS)/libnix/Makefile.gcc6 $(LIBAMIGA) $(LIBNIX_SRC)
+$(BUILD)/libnix/_done: $(BUILD)/_libamiga_done $(BUILD)/ndk-include_ndk $(BUILD)/ndk-include_ndk13 $(BUILD)/_netinclude $(BUILD)/binutils/_done $(BUILD)/gcc/_done $(PROJECTS)/libnix/Makefile $(LIBAMIGA) $(LIBNIX_SRC)
 	@mkdir -p $(PREFIX)/$(TARGET)/libnix/lib/libnix
 	@mkdir -p $(BUILD)/libnix
 	@mkdir -p $(PREFIX)/lib/gcc/$(TARGET)/$(GCC_VERSION)
 	@if [ ! -e $(PREFIX)/lib/gcc/$(TARGET)/$(GCC_VERSION)/libgcc.a ]; then $(PREFIX)/bin/$(TARGET)-ar rcs $(PREFIX)/lib/gcc/$(TARGET)/$(GCC_VERSION)/libgcc.a; fi
-	$(L0)"make libnix"$(L1) PREFIX=$(PREFIX) CFLAGS="$(CFLAGS_FOR_TARGET)" $(MAKE) -C $(BUILD)/libnix -f $(PROJECTS)/libnix/Makefile.gcc6 target=$(TARGET) root=$(PROJECTS)/libnix all $(L2)
-	$(L0)"install libnix"$(L1) PREFIX=$(PREFIX) $(MAKE) -C $(BUILD)/libnix -f $(PROJECTS)/libnix/Makefile.gcc6 root=$(PROJECTS)/libnix target=$(TARGET) install $(L2)
+	$(L0)"make libnix"$(L1) PREFIX=$(PREFIX) CFLAGS="$(CFLAGS_FOR_TARGET)" $(MAKE) -C $(BUILD)/libnix -f $(PROJECTS)/libnix/Makefile target=$(TARGET) root=$(PROJECTS)/libnix all $(L2)
+	$(L0)"install libnix"$(L1) PREFIX=$(PREFIX) $(MAKE) -C $(BUILD)/libnix -f $(PROJECTS)/libnix/Makefile root=$(PROJECTS)/libnix target=$(TARGET) install $(L2)
 	@rsync --delete -a --no-group $(PROJECTS)/libnix/sources/headers/* $(PREFIX)/$(TARGET)/libnix/include/
 	@echo "done" >$@
 
-$(PROJECTS)/libnix/Makefile.gcc6:
+$(PROJECTS)/libnix/Makefile:
 	@cd $(PROJECTS) &&	git clone -b $(libnix_BRANCH) --depth 4 $(libnix_URL)
 
 # =================================================
@@ -988,7 +988,7 @@ $(BUILD)/gcc/_libgcc_done: $(shell find 2>/dev/null $(PROJECTS)/gcc/libgcc -type
 libnix4.library: $(BUILD)/libnix/libb/libnix4.library
 $(BUILD)/libnix/libb/libnix4.library: $(BUILD)/gcc/_libgcc_done $(BUILD)/libnix/_done
 	$(L0)"make libnix4.library"$(L1) CFLAGS="$(CFLAGS_FOR_TARGET)" \
-	$(MAKE) -C $(BUILD)/libnix -f $(PROJECTS)/libnix/Makefile.gcc6 root=$(PROJECTS)/libnix libb/libnix4.library $(L2) 
+	$(MAKE) -C $(BUILD)/libnix -f $(PROJECTS)/libnix/Makefile root=$(PROJECTS)/libnix libb/libnix4.library $(L2) 
 
 # =================================================
 # clib2
