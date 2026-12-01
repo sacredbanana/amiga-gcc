@@ -191,6 +191,8 @@ help:
 	@echo "make r   					print the remote for each project"
 	@echo "make v [date=<date>]				checkout all projects for a given date, checkout to branch if no date given"
 	@echo "make branch branch=<branch> mod=<module>	switch the module to the given branch"
+	@echo "make native					build gcc+binutils that run on AmigaOS (needs the cross toolchain in PREFIX)"
+	@echo "make native-package				package the native toolchain as lha with an Amiga Installer script"
 	@echo ""
 	@echo "the optional parameter THREADS=posix will build it with thread support"
 
@@ -1565,3 +1567,8 @@ $(PROJECTS)/$(LIBSDLTTF)/configure: $(DOWNLOAD)/$(LIBSDLTTF).tar.gz $(BUILD)/lib
 
 $(DOWNLOAD)/$(LIBSDLTTF).tar.gz:
 	$(call get-file,$(LIBSDLTTF),https://github.com/SDL-mirror/SDL_ttf/archive/SDL-1.2.tar.gz,$(LIBSDLTTF).tar.gz)
+
+# =================================================
+# AmigaOS-hosted (native) toolchain, see native.mk
+# =================================================
+include native.mk
