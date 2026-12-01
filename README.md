@@ -96,7 +96,7 @@ group-writable.
 Install Homebrew (https://brew.sh/) or another package manager first. The compiler is installed together with Xcode. Once Xcode and Homebrew are ready, install the required packages:
 
 `brew install bash wget make lhasa gmp mpfr libmpc flex gettext gnu-sed \
-  texinfo gcc`12 make autoconf bison`
+  texinfo gcc@12 make autoconf bison`
 
 By default, macOS ships an outdated bash. Therefore, on a macOS host **always** pass the `SHELL` parameter pointing to a valid bash, e.g.:
 
@@ -109,7 +109,11 @@ It may also be necessary to point to the brew versions of gcc, make and autoconf
 **Notes:**
 
 - You may need to use the brew version of make (e.g. `gmake`). Link failures are known to occur with GNU Make 3.81 but succeed with GNU Make 4.4.1 on the same machine and project.
-- If you want `m68k-amigaos-gdb`, you must build it with `gcc`.
+- `m68k-amigaos-gdb` builds with the default compiler (Apple clang): running `gmake gdb SHELL=$(brew --prefix)/bin/bash` without `CC`/`CXX` builds binutils and gdb. With `gcc-12`, gdb no longer links on current Xcode (`ld: ... invalid r_symbolnum`), and the old `-ld_classic` workaround has been removed from Xcode.
+- If your Xcode SDK is newer than your macOS (for example the macOS 27 SDK on macOS 26), gdb finds `pipe2()` in the SDK but not at run time and crashes on start. Build it against the matching Command Line Tools SDK instead:
+
+  `SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk gmake gdb SHELL=$(brew --prefix)/bin/bash`
+
 - The `gdb` build also needs a more recent `bison` than the one installed on macOS. Use the Homebrew version; it is keg-only, so add it to `PATH` manually:
 
   `export PATH=$(brew --prefix bison)/bin:$PATH`
