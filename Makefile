@@ -932,7 +932,7 @@ LDS_TARGET := $(patsubst lib/%, $(PREFIX)/$(TARGET)/lib/%, $(LOCAL_LDS))
 
 libamiga: $(BUILD)/_libamiga_done
 
-$(BUILD)/_libamiga_done: $(LIBAMIGA) $(LDS_TARGET)
+$(BUILD)/_libamiga_done: $(LIBAMIGA) $(LDS_TARGET) $(BUILD)/gcc/_done
 	@mkdir -p $(@D)
 	@rsync -ar --delete --no-group sys-include/* $(PREFIX)/$(TARGET)/sys-include
 	@echo "synced sys-include into $(PREFIX)/$(TARGET)/sys-include"
