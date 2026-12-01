@@ -1,4 +1,7 @@
 #!/bin/bash
+
+# GNU sed is needed (e.g. \L in the proto fixup). The Makefile passes its $(SED), gsed on macOS.
+SED=${SED:-sed}
 export PATH=$PATH:$3/bin
 if [ ! -e "sdk/$2.sdk" ]; then
 	echo "sdk/$2.sdk not found"
@@ -61,7 +64,7 @@ case $1 in
 				mkdir -p $3/m68k-amigaos/include/proto/
 				rm $3/m68k-amigaos/include/proto/$name.h
 				$3/bin/sfdc --mode=proto --target=m68k-gcc-amigaos --output=$3/m68k-amigaos/include/proto/$name.h $3/m68k-amigaos/lib/sfd/$sfd || exit 1
-				sed -i.bak -e 's/\(<clib\/.*>\)/\L\1/' -e 's/\(<defines\/.*>\)/\L\1/' -e 's/\(<inline\/.*>\)/\L\1/' -e 's/\(<pragmas\/.*>\)/\L\1/' $3/m68k-amigaos/include/proto/$name.h
+				$SED -i.bak -e 's/\(<clib\/.*>\)/\L\1/' -e 's/\(<defines\/.*>\)/\L\1/' -e 's/\(<inline\/.*>\)/\L\1/' -e 's/\(<pragmas\/.*>\)/\L\1/' $3/m68k-amigaos/include/proto/$name.h
 				rm $3/m68k-amigaos/include/proto/$name.h.bak
 				mkdir -p $3/m68k-amigaos/include/inline/
 				$3/bin/sfdc --mode=macros --target=m68k-gcc-amigaos --output=$3/m68k-amigaos/include/inline/$name.h $3/m68k-amigaos/lib/sfd/$sfd || exit 1
@@ -71,10 +74,10 @@ case $1 in
 				if [ "${a[2]}" != "" ] && [ "${a[3]}" != "" ]; then
 					echo fixup names from ${a[2]} to ${a[3]}
 					echo sed -i.bak -e "s/${a[2]}/${a[3]}/" $3/m68k-amigaos/include/proto/$name.h
-					sed -i.bak -e "s/${a[2]}/${a[3]}/" $3/m68k-amigaos/include/proto/$name.h
-					sed -i.bak -e "s/${a[2]}/${a[3]}/" $3/m68k-amigaos/include/lvo/$name.i
-					sed -i.bak -e "s/${a[2]}/${a[3]}/" $3/m68k-amigaos/include/inline/$name.h
-					sed -i.bak -e "s/${a[2]}/${a[3]}/" $3/m68k-amigaos/include/inline/${name}_protos.h
+					$SED -i.bak -e "s/${a[2]}/${a[3]}/" $3/m68k-amigaos/include/proto/$name.h
+					$SED -i.bak -e "s/${a[2]}/${a[3]}/" $3/m68k-amigaos/include/lvo/$name.i
+					$SED -i.bak -e "s/${a[2]}/${a[3]}/" $3/m68k-amigaos/include/inline/$name.h
+					$SED -i.bak -e "s/${a[2]}/${a[3]}/" $3/m68k-amigaos/include/inline/${name}_protos.h
 					rm $3/m68k-amigaos/include/proto/$name.h.bak $3/m68k-amigaos/include/lvo/$name.i.bak $3/m68k-amigaos/include/inline/$name.h.bak $3/m68k-amigaos/include/inline/${name}_protos.h.bak
 				fi
 			;;
@@ -83,7 +86,7 @@ case $1 in
 				file=$(basename $sfd)
 				name=${file%????}
 				$3/bin/sfdc --mode=autoopen --target=m68k-amigaos --output=build/$2/$name.c $3/m68k-amigaos/lib/sfd/$name.sfd || exit 1
-				sed -i.bak -e 's/__inline//g' -e 's/: \"d0\",/:/g' build/$2/$name.c || exit 1
+				$SED -i.bak -e 's/__inline//g' -e 's/: \"d0\",/:/g' build/$2/$name.c || exit 1
 				rm build/$2/$name.c.bak
 				echo $3/bin/m68k-amigaos-gcc -Os -noixemul -fomit-frame-pointer build/$2/$name.c -c
 				$3/bin/m68k-amigaos-gcc -Os -noixemul -fomit-frame-pointer build/$2/$name.c -c -o build/$2/$name.o || exit 1
@@ -99,7 +102,7 @@ case $1 in
 				file=$(basename $sfd)
 				name=${file%????}
 				$3/bin/sfdc --mode=stubs --target=m68k-amigaos --output=build/$2/lib$2.c $3/m68k-amigaos/lib/sfd/$name.sfd || exit 1
-				sed -i.bak -e 's/__inline//g' -e 's/: \"d0\",/:/g' build/$2/lib$2.c || exit 1
+				$SED -i.bak -e 's/__inline//g' -e 's/: \"d0\",/:/g' build/$2/lib$2.c || exit 1
 				rm build/$2/lib$2.c.bak
 				echo $3/bin/m68k-amigaos-gcc -Os -noixemul -fomit-frame-pointer build/$2/lib$2.c -c
 				$3/bin/m68k-amigaos-gcc -Os -noixemul -fomit-frame-pointer build/$2/lib$2.c -c -o build/$2/lib$2.o || exit 1
@@ -111,7 +114,7 @@ case $1 in
 				file=$(basename $sfd)
 				name=${file%????}
 				$3/bin/sfdc --mode=stubs --target=m68k-amigaos --output=build/$2/lib$2.c $3/m68k-amigaos/lib/sfd/$name.sfd || exit 1
-				sed -i.bak -e 's/__inline//g' -e 's/: \"d0\",/:/g' build/$2/lib$2.c || exit 1
+				$SED -i.bak -e 's/__inline//g' -e 's/: \"d0\",/:/g' build/$2/lib$2.c || exit 1
 				rm build/$2/lib$2.c.bak
 			;;
 			libc)
@@ -130,7 +133,7 @@ case $1 in
 				x=${x##\"}
 				x=${x%%\"}
 				echo applying: sed -i.bak -E \""$x"\" $3/${a[1]}
-				LC_CTYPE=C sed -i.bak -E "$x" $3/${a[1]}
+				LC_CTYPE=C $SED -i.bak -E "$x" $3/${a[1]}
 				rm $3/${a[1]}.bak
 			;;
 			symlink)
@@ -140,8 +143,8 @@ case $1 in
 			;;
 			stdargs)
 				echo adding __stdargs to build/$2/${a[1]}
-				LC_CTYPE=C sed -i.bak -E 's/(.*)__stdargs (.*)/\1\2/g' build/$2/${a[1]}
-				LC_CTYPE=C sed -i.bak -E 's/([a-zA-Z0-9_]*[[:blank:]]*.*[[:blank:]]+\*?[[:blank:]]*)([a-zA-Z0-9_]+)[[:blank:]]*\(/__stdargs \1\2(/g' build/$2/${a[1]}
+				LC_CTYPE=C $SED -i.bak -E 's/(.*)__stdargs (.*)/\1\2/g' build/$2/${a[1]}
+				LC_CTYPE=C $SED -i.bak -E 's/([a-zA-Z0-9_]*[[:blank:]]*.*[[:blank:]]+\*?[[:blank:]]*)([a-zA-Z0-9_]+)[[:blank:]]*\(/__stdargs \1\2(/g' build/$2/${a[1]}
 				rm build/$2/${a[1]}.bak
 			;;
 			patch)
